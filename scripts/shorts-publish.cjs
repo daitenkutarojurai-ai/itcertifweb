@@ -9,9 +9,16 @@
  * "Instagram Reels / Facebook" section of each video's .txt. Not published: a video whose link did not answer
  * 200 at render time (manifest.linkOk = false), a video without voice (unless --allow-silent), and on
  * Facebook a video longer than 90 s (Reels API limit). Locally .env.local is read if present.
+ *
+ * Safety (added 2026-12-01 after the same reel went out three times on Facebook and Instagram refused the repeats):
+ * - a platform is skipped when one of its 30 latest posts already has the same caption, so late, repeated or
+ *   manual runs never publish twice;
+ * - Instagram gets a strictly in-spec copy (yuv420p limited range, AAC 128 kbps 48 kHz, no edit list, faststart),
+ *   a second direct attempt with a fresh container, then the Facebook copy as a last resort.
  */
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
 const ROOT = process.cwd();
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -52,6 +59,42 @@ async function upload(url, file) {
 }
 
 let lastFbVideo = arg("fb-video") || null;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ─── Already published? ───────────────────────────────────────────────────────
+const norm = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 300);
+async function alreadyPublished(key, cap) {
+  const want = norm(cap);
+  try {
+    const r =
+      key === "fb"
+        ? await graph(`${page}/video_reels`, { fields: "description", limit: "30" }, "GET")
+        : await graph(`${ig}/media`, { fields: "caption", limit: "30" }, "GET");
+    return (r.data || []).some((x) => norm(key === "fb" ? x.description : x.caption) === want);
+  } catch (e) {
+    console.warn(`duplicate check unavailable on ${key} (${String(e).slice(0, 160)}): publishing anyway`);
+    return false;
+  }
+}
+
+// ─── Instagram-safe copy ──────────────────────────────────────────────────────
+function igSafeCopy(file) {
+  const out = file.replace(/\.mp4$/, ".ig.mp4");
+  try {
+    execFileSync("ffmpeg", [
+      "-v", "error", "-y", "-i", file,
+      "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-profile:v", "high", "-level", "4.1",
+      "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+      "-r", "30", "-g", "60", "-keyint_min", "60", "-sc_threshold", "0",
+      "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+      "-movflags", "+faststart", "-use_editlist", "0", out,
+    ]);
+    return out;
+  } catch (e) {
+    console.warn(`ffmpeg unavailable or failed (${String(e).slice(0, 120)}): uploading the original to Instagram`);
+    return file;
+  }
+}
 
 async function facebookReel(file, caption) {
   const start = await graph(`${page}/video_reels`, { upload_phase: "start" });
@@ -82,21 +125,34 @@ async function igWait(id) {
 }
 
 async function instagramReel(file, caption) {
+  const safe = igSafeCopy(file);
+  const errors = [];
   let id;
-  try {
-    const c = await graph(`${ig}/media`, { media_type: "REELS", upload_type: "resumable", caption, share_to_feed: "true", thumb_offset: "1500" });
-    await upload(c.uri || `https://rupload.facebook.com/ig-api-upload/v21.0/${c.id}`, file);
-    await igWait(c.id);
-    id = c.id;
-  } catch (e) {
-    // On the sister project (2026-11-26) the direct upload answered 400 ProcessingFailedError: fall back on the
-    // video already published on Facebook.
-    if (!lastFbVideo) throw e;
-    console.warn(`Instagram direct upload refused (${String(e).slice(0, 120)}): falling back on Facebook video ${lastFbVideo}`);
-    const c = await graph(`${ig}/media`, { media_type: "REELS", video_url: await fbVideoSource(lastFbVideo), caption, share_to_feed: "true", thumb_offset: "1500" });
-    await igWait(c.id);
-    id = c.id;
+  // Two direct uploads, each with a fresh container (Meta's advice for unknown upload errors), then the copy
+  // already published on Facebook (the sister project's direct upload answered ProcessingFailedError on 2026-11-26).
+  for (let attempt = 1; attempt <= 2 && !id; attempt++) {
+    try {
+      const c = await graph(`${ig}/media`, { media_type: "REELS", upload_type: "resumable", caption, share_to_feed: "true", thumb_offset: "1500" });
+      await upload(c.uri || `https://rupload.facebook.com/ig-api-upload/v21.0/${c.id}`, safe);
+      await igWait(c.id);
+      id = c.id;
+    } catch (e) {
+      errors.push(`direct #${attempt}: ${String(e).slice(0, 160)}`);
+      console.warn(`Instagram direct upload #${attempt} failed (${String(e).slice(0, 160)})`);
+      if (attempt === 1) await sleep(60000);
+    }
   }
+  if (!id && lastFbVideo) {
+    try {
+      console.warn(`falling back on Facebook video ${lastFbVideo}`);
+      const c = await graph(`${ig}/media`, { media_type: "REELS", video_url: await fbVideoSource(lastFbVideo), caption, share_to_feed: "true", thumb_offset: "1500" });
+      await igWait(c.id);
+      id = c.id;
+    } catch (e) {
+      errors.push(`via Facebook: ${String(e).slice(0, 160)}`);
+    }
+  }
+  if (!id) throw new Error(errors.join(" | "));
   const m = await graph(`${ig}/media_publish`, { creation_id: id });
   const info = await graph(m.id, { fields: "permalink" }, "GET");
   return info.permalink;
@@ -144,6 +200,10 @@ async function main() {
       if (ONLY && ONLY !== key) continue;
       if (key === "fb" && v.seconds > 90) {
         summary(`- Facebook: skipped (${v.seconds} s, Reels API limit is 90 s)`);
+        continue;
+      }
+      if (await alreadyPublished(key, cap)) {
+        summary(`- ${name}: already published with this caption, skipped`);
         continue;
       }
       try {

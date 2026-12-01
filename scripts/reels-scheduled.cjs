@@ -1,6 +1,7 @@
 /**
  * Pre-rendered Reels (made outside this repo, e.g. the Remotion pixel-art videos) published on their scheduled day.
  * Schedule: data/shorts/scheduled-reels.json (date = UTC day; video = URL of the MP4, usually a release asset).
+ * A reel is due on its date and the day after (catch-up for late runs; already-published reels are skipped).
  *
  *   node scripts/reels-scheduled.cjs --count [--date YYYY-MM-DD]   # how many reels are due (due=<n>)
  *   node scripts/reels-scheduled.cjs --out shorts-out [--date ...] # download them + write manifest.json and captions
@@ -21,7 +22,10 @@ const DATE = arg("date") || new Date().toISOString().slice(0, 10);
 if (!/^\d{4}-\d{2}-\d{2}$/.test(DATE)) throw new Error(`--date must be YYYY-MM-DD, got "${DATE}"`);
 
 const schedule = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "data/shorts/scheduled-reels.json"), "utf8"));
-const due = schedule.reels.filter((r) => r.date === DATE);
+// Due: today's reels, plus yesterday's in case GitHub started the 16:00 run after midnight (it has started runs
+// 6-14 h late). shorts-publish.cjs skips anything already published, so the catch-up never posts twice.
+const yesterday = new Date(Date.parse(`${DATE}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+const due = schedule.reels.filter((r) => r.date === DATE || r.date === yesterday);
 
 const output = (k, v) => {
   console.log(`${k}=${v}`);
@@ -59,7 +63,7 @@ async function main() {
     const seconds = Math.round(parseFloat(probe(file, "format=duration")) * 10) / 10;
     const voice = probe(file, "stream=index", ["-select_streams", "a"]) !== "";
     const linkOk = await urlOk(r.link);
-    manifest.push({ file: `${r.file}.mp4`, slot: DATE, format: "prerendered", link: r.link, seconds, title: r.title, linkOk, voice });
+    manifest.push({ file: `${r.file}.mp4`, slot: r.date, format: "prerendered", link: r.link, seconds, title: r.title, linkOk, voice });
     console.log(`✓ ${r.file}.mp4 (${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${seconds} s, audio: ${voice}, link ok: ${linkOk})`);
   }
   fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
