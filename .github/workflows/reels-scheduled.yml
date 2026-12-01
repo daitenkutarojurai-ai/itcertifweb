@@ -1,0 +1,74 @@
+# Pre-rendered Reels (made outside this repo, e.g. the Remotion pixel-art videos) published on the "CertsQuests"
+# Facebook page and Instagram @certquets on the day set in data/shorts/scheduled-reels.json. Runs every day at
+# 16:00 UTC (17:00 in Paris in winter) and stops after a few seconds when nothing is due. The MP4s are assets of
+# the "reels-prerendered" release. Same secrets as shorts-publish. YouTube Shorts are scheduled in YouTube Studio.
+# Manual run: check = token rights · dry-run = download + captions without publishing · publish = publish now.
+name: reels-scheduled
+
+on:
+  schedule:
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = token rights · dry-run = download without publishing · publish = publish now"
+        type: choice
+        options: [dry-run, check, publish]
+        default: dry-run
+      date:
+        description: "Schedule day YYYY-MM-DD (empty = today, UTC)"
+        type: string
+        default: ""
+      only:
+        description: "Limit to one platform (fb or ig, empty = both)"
+        type: string
+        default: ""
+
+concurrency:
+  group: reels-scheduled
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+      FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      MODE: ${{ inputs.mode || 'publish' }}
+      DATE_ARG: ${{ inputs.date != '' && inputs.date && format('--date {0}', inputs.date) || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Reels due
+        id: due
+        run: node scripts/reels-scheduled.cjs --count $DATE_ARG
+
+      - name: Token rights
+        if: steps.due.outputs.due != '0' || env.MODE == 'check'
+        run: node scripts/shorts-publish.cjs --check
+
+      - name: ffmpeg
+        if: steps.due.outputs.due != '0' && env.MODE != 'check'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Download the reels
+        if: steps.due.outputs.due != '0' && env.MODE != 'check'
+        run: node scripts/reels-scheduled.cjs --out shorts-out $DATE_ARG
+
+      - name: Publish to Facebook + Instagram
+        if: steps.due.outputs.due != '0' && env.MODE != 'check'
+        run: >
+          node scripts/shorts-publish.cjs --dir shorts-out
+          ${{ env.MODE == 'dry-run' && '--dry-run' || '' }}
+          ${{ inputs.only != '' && inputs.only && format('--only {0}', inputs.only) || '' }}
