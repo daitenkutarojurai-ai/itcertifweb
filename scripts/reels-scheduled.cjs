@@ -63,7 +63,7 @@ async function main() {
     const seconds = Math.round(parseFloat(probe(file, "format=duration")) * 10) / 10;
     const voice = probe(file, "stream=index", ["-select_streams", "a"]) !== "";
     const linkOk = await urlOk(r.link);
-    manifest.push({ file: `${r.file}.mp4`, slot: r.date, format: "prerendered", link: r.link, seconds, title: r.title, linkOk, voice });
+    manifest.push({ file: `${r.file}.mp4`, slot: r.date, format: "prerendered", videoUrl: r.video, link: r.link, seconds, title: r.title, linkOk, voice });
     console.log(`✓ ${r.file}.mp4 (${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${seconds} s, audio: ${voice}, link ok: ${linkOk})`);
   }
   fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");

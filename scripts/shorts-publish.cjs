@@ -15,6 +15,11 @@
  *   manual runs never publish twice;
  * - Instagram gets a strictly in-spec copy (yuv420p limited range, AAC 128 kbps 48 kHz, no edit list, faststart),
  *   a second direct attempt with a fresh container, then the Facebook copy as a last resort.
+ * - Instagram first fetches the video from a public URL (video_url) when there is one (2026-12-13, Linear HQ-6):
+ *   the direct (rupload) upload answers "400 ProcessingFailedError" for most videos longer than ~45 s on these
+ *   accounts and the bytes never arrive, while video_url takes the same 53 s and 88 s files. The URL is the
+ *   manifest's videoUrl (pre-rendered reels: their release asset) or, in GitHub Actions, the Instagram copy put
+ *   for a moment on the "ig-staging" release (needs GH_TOKEN with contents: write), removed after publishing.
  */
 const fs = require("fs");
 const path = require("path");
@@ -124,10 +129,48 @@ async function igWait(id) {
   throw new Error("Instagram: processing took too long");
 }
 
-async function instagramReel(file, caption) {
+// Public URL for Instagram's video_url: the given one, else the file staged on the "ig-staging" release.
+const STAGING = "ig-staging";
+function stagePublic(file) {
+  const repo = process.env.GITHUB_REPOSITORY;
+  if (!repo || !(process.env.GH_TOKEN || process.env.GITHUB_TOKEN)) return null;
+  try {
+    try {
+      execFileSync("gh", ["release", "view", STAGING, "-R", repo], { stdio: "ignore" });
+    } catch {
+      execFileSync("gh", ["release", "create", STAGING, "-R", repo, "--prerelease", "--title", "Instagram staging (temporary files)",
+        "--notes", "Videos put here for a few minutes so Instagram can fetch them (video_url), then removed. See scripts/shorts-publish.cjs."]);
+    }
+    execFileSync("gh", ["release", "upload", STAGING, file, "--clobber", "-R", repo]);
+    return `https://github.com/${repo}/releases/download/${STAGING}/${path.basename(file)}`;
+  } catch (e) {
+    console.warn(`could not stage ${path.basename(file)} on the ${STAGING} release (${String(e).slice(0, 160)})`);
+    return null;
+  }
+}
+function unstage(file) {
+  try {
+    execFileSync("gh", ["release", "delete-asset", STAGING, path.basename(file), "-y", "-R", process.env.GITHUB_REPOSITORY], { stdio: "ignore" });
+  } catch {}
+}
+
+async function instagramReel(file, caption, v = {}) {
   const safe = igSafeCopy(file);
   const errors = [];
   let id;
+  const staged = v.videoUrl ? null : stagePublic(safe);
+  const url = v.videoUrl || staged;
+  if (url) {
+    try {
+      const c = await graph(`${ig}/media`, { media_type: "REELS", video_url: url, caption, share_to_feed: "true", thumb_offset: "1500" });
+      await igWait(c.id);
+      id = c.id;
+    } catch (e) {
+      errors.push(`video_url: ${String(e).slice(0, 160)}`);
+      console.warn(`Instagram video_url upload failed (${String(e).slice(0, 160)}), trying the direct upload`);
+    }
+  }
+  if (staged) unstage(safe);
   // Two direct uploads, each with a fresh container (Meta's advice for unknown upload errors), then the copy
   // already published on Facebook (the sister project's direct upload answered ProcessingFailedError on 2026-11-26).
   for (let attempt = 1; attempt <= 2 && !id; attempt++) {
@@ -207,7 +250,7 @@ async function main() {
         continue;
       }
       try {
-        summary(`- ${name}: ${await fn(file, cap)}`);
+        summary(`- ${name}: ${await fn(file, cap, v)}`);
       } catch (e) {
         failures++;
         summary(`- ${name}: FAILED ${String(e).slice(0, 400)}`);

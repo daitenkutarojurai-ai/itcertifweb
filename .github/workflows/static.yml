@@ -52,6 +52,23 @@ jobs:
       # Videos that went live since the last commit lose their `hidden` and get their JSON-LD.
       - name: Pre-render video sections
         run: node scripts/gen-video-sections.js
+      # Cloudflare Web Analytics (free, cookieless, no banner) on every page, added at deploy time so new pages
+      # get it too (Linear HQ-7). Token = repository variable CF_WEB_ANALYTICS_TOKEN (public, it ends up in the
+      # HTML); nothing is added while it is unset.
+      - name: Cloudflare Web Analytics beacon
+        env:
+          CF_BEACON: ${{ vars.CF_WEB_ANALYTICS_TOKEN }}
+        run: |
+          if [ -z "$CF_BEACON" ]; then echo "CF_WEB_ANALYTICS_TOKEN not set, no beacon"; exit 0; fi
+          snippet="<script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" data-cf-beacon='{\"token\": \"$CF_BEACON\"}'></script>"
+          n=0
+          while IFS= read -r -d '' f; do
+            grep -q "cloudflareinsights.com/beacon" "$f" && continue
+            grep -q "</head>" "$f" || continue
+            SNIPPET="$snippet" perl -0pi -e 's#</head>#$ENV{SNIPPET}\n</head>#' "$f"
+            n=$((n+1))
+          done < <(find . -name '*.html' -not -path './node_modules/*' -print0)
+          echo "beacon added to $n pages"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
