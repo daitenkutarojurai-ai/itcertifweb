@@ -2,6 +2,7 @@
 /**
  * scripts/gen-exam-pages.js — writes every page about exams from data:
  *   index.html                  the homepage (scripts/lib/home-page.js)
+ *   about/ career-quiz/ study-planner/ cheatsheets/   (scripts/lib/tool-pages.js)
  *   exams/<slug>/index.html     one page per exam with real questions (data/exams.json, exam_page: true)
  *   exams/index.html            redirect stub to /certifications/
  *   exam-changes/index.html     every exam whose status was checked, on one timeline
@@ -24,6 +25,7 @@ const path = require('path');
 const { VERSION, page, redirectStub, esc } = require('./lib/chrome.js');
 const R = require('./lib/exam-rules.js');
 const { homePage } = require('./lib/home-page.js');
+const T = require('./lib/tool-pages.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -477,11 +479,17 @@ ${urls.map(([u, d]) => `  <url><loc>https://certquests.com${u}</loc><lastmod>${d
 `;
 }
 
+const TOOL = { codes, title, time, breadcrumb, STATUS };
+
 /** Every generated file as { "relative/path": contents }. Writes nothing. */
 function build(opts = {}) {
   const m = loadModel(opts);
   const files = {
     'index.html': homePage(m, { renderRail, questionBlock, codes, num, title, practiceUrl, printable: R.printable }, m.index, fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')),
+    'about/index.html': T.aboutPage(m, TOOL),
+    'career-quiz/index.html': T.quizPage(m, TOOL),
+    'study-planner/index.html': T.plannerPage(m, TOOL),
+    'cheatsheets/index.html': T.cheatPage(readJson(path.join(ROOT, 'data/cheatsheets.json')), TOOL),
     'exams/index.html': redirectStub('/certifications/', 'All exams'),
     'exam-changes/index.html': changesPage(m),
     'certifications/index.html': hubPage(m),

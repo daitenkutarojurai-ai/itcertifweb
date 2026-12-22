@@ -84,7 +84,9 @@ function notice(rec, status, m) {
     return `This exam is over${rec.last_day ? `: the last day was ${G.time(rec.last_day)}` : ''}. ${rec.replaced_by ? `It was replaced by ${G.replacement(rec.replaced_by, m)}.` : 'We have not recorded a replacement.'} The course stays online for reference.${src}`;
   }
   const parts = [];
-  if (rec.last_day) parts.push(`The last day to take this exam is ${G.time(rec.last_day)}.${rec.replaced_by ? ` It is replaced by ${G.replacement(rec.replaced_by, m)}.` : ''}`);
+  const next = rec.next_version;
+  if (rec.last_day && next && next.version) parts.push(`The last day for ${esc(rec.version || 'this version')} is ${G.time(rec.last_day)}. The next version is ${esc(next.version)}${next.starts_on ? `, ${next.starts_on <= m.today ? 'which started on' : 'from'} ${G.time(next.starts_on)}` : ''}. We have not compared the lessons with it.`);
+  else if (rec.last_day) parts.push(`The last day to take this exam is ${G.time(rec.last_day)}.${rec.replaced_by ? ` It is replaced by ${G.replacement(rec.replaced_by, m)}.` : ''}`);
   if (rec.bank_version && rec.bank_version !== rec.version) parts.push(`The version you can book is ${esc(rec.version)}. The practice questions were written for ${esc(rec.bank_version)}, and we have not compared the lessons with ${esc(rec.version)} yet.`);
   return parts.length ? parts.join(' ') + (rec.last_day ? src : '') : '';
 }
