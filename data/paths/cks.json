@@ -57,56 +57,56 @@
             "livesAllowed": 3,
             "questions": [
               {
-                "q": "A Secret must never appear in `kubectl describe pod` output or in `/proc/<pid>/environ`. Which consumption pattern satisfies both?",
+                "q": "A Secret should not appear among the environment variables of a container. How do you give it to the application?",
                 "choices": [
-                  "Load it via `envFrom.secretRef` for convenience",
-                  "Reference it via `env[].valueFrom.secretKeyRef`, one value at a time",
-                  "Mount the Secret as a projected volume file and have the app read it from disk",
-                  "Convert it to a ConfigMap with `immutable: true` — ConfigMaps encrypt at rest by default"
+                  "With envFrom",
+                  "With secretKeyRef",
+                  "As a file in a mounted volume",
+                  "As a ConfigMap"
                 ],
                 "correctIndex": 2,
-                "explanation": "Volume-mounted Secret files never appear in the pod's environment (`/proc/<pid>/environ`) and are not printed by `kubectl describe pod`; only the Secret name is shown. Both `env.valueFrom.secretKeyRef` and `envFrom.secretRef` place the resolved values into the process environment, where they are visible to anyone with `describe` rights or read access to `/proc`. ConfigMaps are not encrypted at rest by default (they inherit whatever EncryptionConfiguration is set for `configmaps`) and are not designed for secret data."
+                "explanation": "A Secret can be mounted as files in a volume, so the values are not in the environment of the process. Both envFrom and secretKeyRef create environment variables. A ConfigMap is not made for confidential data."
               },
               {
                 "q": "A leaked Secret's external value has been rotated at the third-party provider. What completes the remediation inside Kubernetes?",
                 "choices": [
-                  "Delete the old Secret and recreate it with the new value; then `kubectl rollout restart` any Deployment that consumed it as environment variables",
-                  "Set `immutable: true` on the existing Secret to prevent further tampering — the flag also invalidates the old token cached in running pods so they re-authenticate against the new value",
-                  "`kubectl patch secret <name> --patch '{\"data\": null}'` to wipe the stored payload without deleting the object, so consumers keep their existing Secret reference and Kubernetes re-populates the payload from a backing store",
-                  "Bump the Secret's `metadata.resourceVersion` field to force the kubelet's Secret watcher to fire an update event and re-sync all consumer pod mounts and env values"
+                  "Replace the Secret and restart the workloads",
+                  "Set immutable: true on the old Secret",
+                  "Delete the data, but keep the pods running",
+                  "Change the resource version of the Secret"
                 ],
                 "correctIndex": 0,
                 "explanation": "Recreating the object with the new value is the only way to change its data. Deployments that read the Secret via `env`/`envFrom` bake values in at pod start, so a rolling restart is required; volume-mounted Secrets get refreshed automatically by the kubelet, no restart needed. `immutable: true` only prevents future edits — it doesn't rotate the value. Patching `data: null` corrupts the object; readers get empty strings. `resourceVersion` is a server-managed optimistic-lock field; clients cannot set it manually."
               },
               {
-                "q": "How is at-rest encryption for Kubernetes Secrets in etcd enabled using the built-in mechanism?",
+                "q": "How do you encrypt Secrets at rest in etcd?",
                 "choices": [
-                  "Add the annotation `encryption: true` to each Secret manifest — kube-apiserver's built-in EncryptionAnnotationController honours the annotation and transparently AES-encrypts the entry before it reaches etcd",
-                  "Write an `EncryptionConfiguration` listing the `secrets` resource with an `aescbc` or KMS provider, then start kube-apiserver with `--encryption-provider-config=<path>`",
-                  "Set `etcd.dataEncryption: true` in the kubeadm `ClusterConfiguration` under `etcd.local` so etcd generates a data-key on init and encrypts its own on-disk pages before the API server sees them",
-                  "Set `--allow-privileged=false` on kube-apiserver so the process runs in a hardened profile that implicitly enables the EncryptionAtRest feature gate for `secrets` and `configmaps`"
+                  "With an annotation on each Secret",
+                  "With an EncryptionConfiguration for the API server",
+                  "With a NetworkPolicy for etcd",
+                  "With a ConfigMap in kube-system"
                 ],
                 "correctIndex": 1,
-                "explanation": "The API server (not etcd itself) performs the encryption; you point it at an `EncryptionConfiguration` file with the desired provider (`aescbc`, `aesgcm`, `secretbox`, or `kms`). Newly written Secrets are encrypted; to encrypt pre-existing rows, rewrite them (`kubectl get secrets -A -o json | kubectl replace -f -`). The other three describe fields/flags that don't exist. Notably `--allow-privileged` controls whether pods can request privileged containers; it has no relationship to storage encryption."
+                "explanation": "The API server reads an EncryptionConfiguration from the file in --encryption-provider-config. It lists the resources and the providers, for example aescbc or kms. Existing Secrets must be written again to be encrypted."
               },
               {
-                "q": "Why are Kubernetes Secrets not truly secure by default?",
+                "q": "Why are Secrets in Kubernetes not fully protected by default?",
                 "choices": [
-                  "Because RBAC rules on the built-in `secrets` resource are advisory in default kubeadm installs and any pod in the namespace can read them until a NetworkPolicy on the metadata endpoint is applied",
-                  "Because Secret bodies travel from kube-apiserver to etcd over plain HTTP by default and can be sniffed by anyone with control-plane node access until mutual TLS is manually enabled",
-                  "Because the AES-256 key that protects each Secret lives inside the same etcd database it protects, so anyone with etcd read access can unwrap the value with a single call",
-                  "Because they are stored in etcd as base64-encoded blobs — base64 is an encoding, not encryption, and trivially reversible"
+                  "RBAC does not apply to them",
+                  "They are visible to all pods in the cluster",
+                  "Their key is part of the container image",
+                  "They are stored unencrypted in etcd"
                 ],
                 "correctIndex": 3,
-                "explanation": "Without an EncryptionConfiguration, Secrets are stored in etcd as base64 payloads that anyone with etcd disk or backup access can decode with a one-liner. RBAC absolutely applies to Secrets — that is one of the tighter default protections. Communication between kube-apiserver and etcd is TLS by default in kubeadm-installed clusters. There is no default AES-encrypted-with-key-in-etcd flow; the danger is precisely that there is no encryption at all until you opt in."
+                "explanation": "By default, Secrets are stored unencrypted in etcd. Everybody with access to the API or to etcd can read them. Encryption at rest and strict RBAC rules improve the protection."
               },
               {
                 "q": "Attackers are reading `/proc/1/environ` inside containers to harvest credentials that were passed to the pod as environment variables. Which change most directly stops that class of leak?",
                 "choices": [
-                  "Stop putting credentials in the pod's `env:` block; deliver them as file mounts from Secrets (or via a secrets-manager sidecar / CSI) so they never appear in the process environment",
-                  "Set `hostPID: true` cluster-wide so the pod's `/proc` view merges with the host's — a unified PID namespace lets an admission control filter see and reject `/proc/1/environ` reads centrally",
-                  "Add a NetworkPolicy that denies all egress from the pod so any credentials that do end up in the environment cannot be exfiltrated to an attacker-controlled destination",
-                  "Switch the container runtime from containerd to CRI-O — CRI-O's default profile masks `/proc/<pid>/environ` for non-init processes, while containerd exposes it to the container root user"
+                  "Give the credentials as files in a volume",
+                  "Set hostPID: true for the pod",
+                  "Block all outgoing traffic",
+                  "Use another container runtime"
                 ],
                 "correctIndex": 0,
                 "explanation": "Once a value is in the process environment, `/proc/<pid>/environ` reveals it to anyone with read access on the pod — including an attacker with RCE. Mounting the Secret as a file with restrictive perms (or fetching at runtime via Vault Agent/CSI) keeps the value out of the environment block entirely. `hostPID: true` broadens process visibility across the host rather than restricting it. An egress deny stops exfiltration but doesn't stop the local read of `environ`. Both containerd and CRI-O expose `environ` identically — swapping runtimes doesn't affect this leak."
@@ -208,59 +208,25 @@
         {
           "id": "c2-game",
           "type": "minigame",
-          "gameType": "lightning",
-          "mode": "lightning-round",
+          "gameType": "match-pair",
+          "mode": "match-pair",
           "data": {
-            "secondsPerQuestion": 7,
-            "livesAllowed": 3,
-            "questions": [
+            "pairs": [
               {
-                "q": "Which built-in Kubernetes admission controller — GA since v1.25 — enforces that Pods in a namespace cannot run with `privileged: true`?",
-                "choices": [
-                  "PodSecurity, with the namespace labelled `pod-security.kubernetes.io/enforce=baseline` (or stricter)",
-                  "SecurityContextDeny, enabled in the API server's admission plugin list",
-                  "NodeRestriction, applied at the kubelet layer",
-                  "ValidatingAdmissionWebhook, pointing to an in-tree Kubernetes webhook that ships with the API server"
-                ],
-                "correctIndex": 0,
-                "explanation": "`PodSecurity` implements the Pod Security Standards. The `baseline` profile prohibits privileged containers (as does the stricter `restricted`), and is activated by labelling the namespace with `pod-security.kubernetes.io/enforce=baseline`. `SecurityContextDeny` was deprecated and removed — you cannot rely on it. `NodeRestriction` limits what a kubelet can write via the API; it has no visibility into pod security context values. `ValidatingAdmissionWebhook` is the generic hook mechanism — there is no in-tree webhook that ships with Kubernetes for this; you'd have to deploy an external policy engine."
+                "left": "Which built-in admission controller checks new pods against the Pod Security Sta",
+                "right": "PodSecurity"
               },
               {
-                "q": "The `payments` namespace is labelled `pod-security.kubernetes.io/enforce=restricted`. A deployment is rejected because its image runs as root. Which fix keeps the enforcement in place and lets the pod through?",
-                "choices": [
-                  "Add `runAsNonRoot: true` and `runAsUser: 1000` on the container `securityContext`, or rebuild the image with a non-root `USER` line",
-                  "Delete the namespace's LimitRange object — LimitRanges default new pods' security context to `runAsNonRoot: true` and dropping the LimitRange removes that default",
-                  "Add `privileged: true` on the container `securityContext` so the container's security profile is granted admin exemptions and bypasses the `restricted` non-root check",
-                  "Change the namespace's enforce label from `restricted` to `baseline` so root pods are admitted while other privileged-container prohibitions remain in force"
-                ],
-                "correctIndex": 0,
-                "explanation": "The `restricted` standard requires a non-root UID; declaring one in `securityContext` (or setting `USER` in the Dockerfile) satisfies it without loosening the namespace policy. Downgrading to `baseline` weakens security — not a fix, a workaround. LimitRange caps CPU/memory, it has nothing to do with user identity. `privileged: true` is explicitly forbidden by both `baseline` and `restricted`, so it would make the rejection worse."
+                "left": "Pods that violate a security standard should be rejected in a namespace. Which m",
+                "right": "enforce"
               },
               {
-                "q": "You want `production` to REJECT non-compliant pods, `staging` to WARN, and `development` to log VIOLATIONS to the audit trail. Which set of namespace labels achieves that?",
-                "choices": [
-                  "`production: pod-security.kubernetes.io/enforce=restricted`, `staging: pod-security.kubernetes.io/warn=baseline`, `development: pod-security.kubernetes.io/audit=baseline`",
-                  "Enable the `PodSecurity` feature gate and set the mode on the pods themselves",
-                  "A single ClusterPolicy specifying `enforce: restricted, warn: baseline, audit: baseline`",
-                  "`production: pod-security.kubernetes.io/mode=enforce`, `staging: pod-security.kubernetes.io/mode=warn`, `development: pod-security.kubernetes.io/mode=audit`"
-                ],
-                "correctIndex": 0,
-                "explanation": "The label key encodes the *mode* (`enforce`, `warn`, `audit`) and the value is the *level* (`privileged`, `baseline`, `restricted`). Labels like `pod-security.kubernetes.io/mode=...` invent a non-existent `mode` key — the mode is part of the key, not the value. `PodSecurity` has been stable for many releases; nothing configures modes at the pod level. Vanilla Kubernetes has no `ClusterPolicy` type — that belongs to Kyverno."
-              },
-              {
-                "q": "You just labelled `prod` with `pod-security.kubernetes.io/enforce=restricted` and several existing deployments break. What is the least-disruptive way to identify every violation before enforcing?",
-                "choices": [
-                  "Change enforcement to `pod-security.kubernetes.io/enforce=privileged`",
-                  "Set `pod-security.kubernetes.io/enforce-version=latest` to test the newest built-in version",
-                  "Move to `pod-security.kubernetes.io/enforce=baseline` for now",
-                  "Switch to `pod-security.kubernetes.io/audit=restricted` — violations are logged but no pod is rejected"
-                ],
-                "correctIndex": 3,
-                "explanation": "`audit` is the non-blocking observability mode: violations are annotated on API objects and written to the audit log, no admission is rejected. Setting `enforce=privileged` disables the policy entirely — nothing is checked. `enforce=baseline` is a valid stepping stone but still rejects `baseline` violations, so it's not the least disruptive choice. `enforce-version` selects which Kubernetes version's rules to apply, not the enforcement mode."
+                "left": "You want to find all pods that violate the level restricted, but no pod may be r",
+                "right": "audit=restricted"
               }
             ]
           },
-          "title": "Pod Security Admission — Lightning Round"
+          "title": "Pod Security Admission — Match the Pair"
         },
         {
           "id": "c2-boss",
@@ -465,34 +431,34 @@
             "livesAllowed": 3,
             "questions": [
               {
-                "q": "Compliance requires that every read of a Secret is logged with the full request AND response payloads. Which combination of audit `stage` and `level` provides that?",
+                "q": "An audit log should contain the metadata, the request body and the response body. Which level do you set?",
                 "choices": [
-                  "Stage `RequestReceived`, level `Metadata`",
-                  "Stage `RequestReceived`, level `Request`",
-                  "Stage `ResponseStarted`, level `Request`",
-                  "Stage `ResponseComplete`, level `RequestResponse`"
+                  "None",
+                  "Metadata",
+                  "Request",
+                  "RequestResponse"
                 ],
                 "correctIndex": 3,
-                "explanation": "`RequestResponse` is the highest audit level and captures both bodies; `ResponseComplete` is the stage after the response has been fully sent, so the response body is available to log. `Metadata` records who/what/when but drops the bodies — exactly what compliance is asking to see. `Request` records the request body only; the read's *response* (which carries the Secret data) is not logged. `ResponseStarted` fires when the response head is written and is only useful for long-lived watches/exec streams, not point-in-time reads."
+                "explanation": "The level RequestResponse logs the event metadata, the request body and the response body. Request leaves out the response body, Metadata leaves out both bodies, and None logs nothing. For Secrets, RequestResponse would write the values into the log."
               },
               {
-                "q": "You want to stream Kubernetes audit events to an external SIEM in near real time. Which built-in audit backend fits?",
+                "q": "Audit events should be sent directly to an external system over HTTP. Which backend of the API server do you use?",
                 "choices": [
-                  "The webhook backend — kube-apiserver POSTs audit events to an HTTP endpoint you configure with `--audit-webhook-config-file`",
-                  "The dynamic backend, enabled with `--audit-dynamic-configuration=true` — an AuditSink CR then routes events to any HTTP endpoint that can serve as a SIEM receiver",
-                  "The Kafka backend, enabled with `--audit-kafka-config=/etc/kubernetes/audit-kafka.yaml` — kube-apiserver publishes each event straight to the configured Kafka topic",
-                  "The log backend (`--audit-log-path=/var/log/audit.log`) — kube-apiserver writes JSON events to the file and a node-local shipper such as Fluent Bit tails it to the SIEM"
+                  "The webhook backend",
+                  "The log backend",
+                  "The etcd backend",
+                  "The metrics endpoint"
                 ],
                 "correctIndex": 0,
-                "explanation": "The webhook backend is the near-real-time option: batched POSTs of audit events to your SIEM's collector or a forwarder. The dynamic audit config was removed in Kubernetes 1.27. There is no in-tree Kafka backend for audit — Kafka integration is external (e.g., through the webhook backend feeding a Kafka producer). The log backend works but is file-based and pulls latency through whatever tails it; the webhook is the more direct streaming path."
+                "explanation": "The webhook audit backend sends audit events to a remote web API. The log backend writes the events to a file in the JSONlines format. There are no other built-in audit backends."
               },
               {
                 "q": "After a Secret in the `prod` namespace was deleted maliciously, which audit-log fields let you attribute the action to a specific user and object?",
                 "choices": [
-                  "`event.source.component`, `event.requestURI`, and `event.verb`",
-                  "`annotations.authorization.k8s.io/reason`, `userAgent`, and `responseStatus.code`",
-                  "`user.username`, `verb`, `objectRef.namespace`, `objectRef.resource`, `objectRef.name`",
-                  "`auditID`, `sourceIPs`, and `requestReceivedTimestamp`"
+                  "source.component and requestURI",
+                  "userAgent and responseStatus",
+                  "user.username, verb and objectRef",
+                  "auditID and stageTimestamp"
                 ],
                 "correctIndex": 2,
                 "explanation": "Together these fields identify *who* did *what* to *which* object *where*. The authorization-reason annotation only explains why the decision was allowed/denied. `userAgent` and `responseStatus.code` describe the client and the HTTP status, not the actor identity. `auditID`, `sourceIPs`, `requestReceivedTimestamp` are useful correlation metadata but don't name the user or the deleted Secret."
@@ -500,10 +466,10 @@
               {
                 "q": "You want to block pods that use the `:latest` image tag cluster-wide using OPA Gatekeeper. Which two resources must you author?",
                 "choices": [
-                  "A `ValidatingWebhookConfiguration` pointing at a Rego policy file mounted on the API server, plus a `PolicySource` object listing which paths are enforced cluster-wide",
-                  "A `ConstraintTemplate` (defining the Rego logic) plus a `Constraint` (an instance targeting kinds and namespaces)",
-                  "A single `Policy` object referencing Gatekeeper's built-in `no-latest-tag` template, with `parameters.excludedNamespaces` covering system namespaces that legitimately float on latest",
-                  "A `ClusterRole` denying the `create` verb on pods with `image` containing `latest`"
+                  "A webhook without a policy",
+                  "A ConstraintTemplate and a constraint",
+                  "A Role and a RoleBinding",
+                  "A ConfigMap and a Secret"
                 ],
                 "correctIndex": 1,
                 "explanation": "Gatekeeper's model is: a `ConstraintTemplate` CRD defines the Rego and its input schema, and a `Constraint` (a CRD instance of that template) turns it on for specified kinds/namespaces. The `ValidatingWebhookConfiguration` used by Gatekeeper is installed automatically at deploy time — you don't author it. There is no `Policy` object in vanilla Gatekeeper (that is Kyverno's type name). RBAC evaluates verb/resource, not the *contents* of a field like the image string."
@@ -531,23 +497,23 @@
                 "explanation": "Gatekeeper reads `violation[{\"msg\": msg}]` rules — that fixed name and shape are part of its contract. Neither `deny` nor `block` is a Gatekeeper rule head. Rules that reference `input.spec.containers` also use the wrong input path (Gatekeeper wraps admission review data under `input.review.object`). A `deny` rule with an `every` block cannot emit a per-violation `msg`, so even if `deny` were valid it would not attach the required message field."
               },
               {
-                "q": "A regulated workload needs stronger kernel isolation than the default runc container runtime. Which Kubernetes resource selects an alternative runtime such as gVisor or Kata Containers for a pod?",
+                "q": "Some pods should run with a sandboxed runtime such as gVisor. Which object selects the runtime?",
                 "choices": [
-                  "A PodDisruptionBudget attached to the pod's controller",
-                  "Setting `spec.hostPID: false` and `spec.hostNetwork: false` on the pod",
-                  "A `securityContext.readOnlyRootFilesystem: true` combined with `privileged: false`",
-                  "A `RuntimeClass` object, referenced by name from `spec.runtimeClassName` on the pod"
+                  "PodDisruptionBudget",
+                  "PriorityClass",
+                  "SecurityContext",
+                  "RuntimeClass"
                 ],
                 "correctIndex": 3,
-                "explanation": "`RuntimeClass` names a runtime handler (`runsc` for gVisor, `kata` for Kata) that the container runtime — configured by the node — will select instead of the default. `PodDisruptionBudget` governs voluntary evictions; unrelated to runtime choice. Read-only root FS + non-privileged is good hygiene, but the same underlying kernel and runc process still run the workload. Turning off host namespaces is baseline pod isolation, again with the default runtime — no sandbox is added."
+                "explanation": "A RuntimeClass selects the configuration of the container runtime. The pod refers to it with runtimeClassName. With it, you can balance performance and security, for example with hardware virtualization for critical workloads."
               },
               {
                 "q": "Given a containerd handler named `runsc` for gVisor, which YAML creates the RuntimeClass a pod can then reference?",
                 "choices": [
-                  "`apiVersion: apps/v1` / `kind: RuntimeClass` / `spec.runtime: runsc`",
-                  "`apiVersion: v1` / `kind: RuntimeClass` / top-level `handler: runsc`",
-                  "`apiVersion: node.k8s.io/v1` / `kind: RuntimeClass` / top-level `handler: runsc`",
-                  "`apiVersion: node.k8s.io/v1beta1` / `kind: RuntimeClass` / `spec.runtimeHandler: runsc`"
+                  "Kind RuntimeClass in apps/v1 with a runtime field",
+                  "Kind RuntimeClass in v1 with a runtime field",
+                  "Kind RuntimeClass in node.k8s.io/v1 with a handler field",
+                  "Kind PodRuntime in node.k8s.io/v1 with a handler field"
                 ],
                 "correctIndex": 2,
                 "explanation": "The stable API is `node.k8s.io/v1`, with `handler` at the root of the object (no nested `spec`). `apps/v1` hosts Deployments/StatefulSets/DaemonSets — not RuntimeClass. The core `v1` group doesn't contain RuntimeClass either. The `v1beta1` shape with `spec.runtimeHandler` is the older schema and was replaced by the stable v1 layout."
@@ -585,7 +551,7 @@
     "timeMinutes": 27
   },
   "meta": {
-    "generatedAt": "2026-09-21T17:40:03.078Z",
+    "generatedAt": "2026-12-22T23:04:04.969Z",
     "totalNodes": 27,
     "totalQuestions": 61,
     "nodeTypes": [

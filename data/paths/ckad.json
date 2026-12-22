@@ -56,48 +56,48 @@
             "livesAllowed": 3,
             "questions": [
               {
-                "q": "An application runs 5 replicas in a Deployment. During a rolling update, the developer wants at least 4 Pods always running and no more than 7 Pods at any one time. Which settings achieve this?",
+                "q": "A Deployment has five replicas. During an update, at least four pods must be available, and at most seven pods may exist. Which settings are right?",
                 "choices": [
                   "maxSurge: 7 and maxUnavailable: 4",
                   "maxSurge: 2 and maxUnavailable: 1",
                   "maxSurge: 0 and maxUnavailable: 1",
-                  "minReadySeconds: 4 and maxSurge: 2"
+                  "maxSurge: 1 and maxUnavailable: 2"
                 ],
                 "correctIndex": 1,
-                "explanation": "With 5 replicas, `maxUnavailable: 1` guarantees at least 4 running (5 − 1) and `maxSurge: 2` caps total Pods at 7 (5 + 2). `minReadySeconds` is a delay before a new Pod counts as available — not a Pod-count control. The third option (surge 7, unavailable 4) describes maximums of 12 total and as few as 1 running, far outside the requested envelope. `maxSurge: 0, maxUnavailable: 1` keeps total at 5 max — surge is needed to exceed the desired count."
+                "explanation": "The field maxUnavailable: 1 keeps at least 5 - 1 = 4 pods available, and maxSurge: 2 allows up to 5 + 2 = 7 pods. Both fields belong to the RollingUpdate strategy."
               },
               {
-                "q": "A new application version has a problem and the team wants to revert to the previous revision after inspecting history. Which kubectl command sequence performs this?",
+                "q": "A new version of a Deployment has an error. How do you return to the previous version?",
                 "choices": [
-                  "kubectl rollout status deployment/app then kubectl rollout pause deployment/app",
-                  "kubectl describe deployment app then kubectl delete deployment app and reapply",
-                  "kubectl rollout history deployment/app then kubectl rollout undo deployment/app",
-                  "kubectl get deploy -o yaml then kubectl apply -f previous-version.yaml"
+                  "With kubectl rollout pause",
+                  "With kubectl rollout status",
+                  "With kubectl rollout undo",
+                  "With kubectl rollout restart"
                 ],
                 "correctIndex": 2,
-                "explanation": "`kubectl rollout history` lists the Deployment's revisions and change-causes; `kubectl rollout undo` rolls back to the previous revision (or `--to-revision=N` for a specific one). Deleting and recreating the Deployment causes downtime and loses the controller's revision history. `kubectl rollout pause` halts further rollouts — it does not roll back. Capturing the live YAML and reapplying skips the controller's revision machinery and is fragile: you have no record of the prior ReplicaSet image/template."
+                "explanation": "kubectl rollout undo returns to the previous revision, or to a certain one with --to-revision. The revisions are listed by kubectl rollout history. A restart would start the same faulty version again."
               },
               {
                 "q": "A developer runs `kubectl rollout status deployment/web` and the command hangs without completing. What is MOST likely happening?",
                 "choices": [
-                  "The kubectl command has a bug and needs to be rerun with --force",
-                  "The Deployment was paused with kubectl rollout pause and is awaiting resume",
-                  "The Deployment has no rollout in progress so the command should have returned immediately",
-                  "The rollout is in progress but new Pods are failing their readiness probes"
+                  "The command has an error and must be repeated",
+                  "The Deployment has no labels",
+                  "There is no Deployment with this name",
+                  "The new pods do not become ready"
                 ],
                 "correctIndex": 3,
                 "explanation": "`kubectl rollout status` blocks until the rollout finishes or fails. The textbook reason for it to hang is that the new ReplicaSet's Pods are not becoming Ready — the controller waits for readiness before replacing the next old Pod. Check `kubectl get pods` and `kubectl describe pod` on a new replica for the probe failure. `--force` is not a flag for `rollout status`. If there is no rollout in progress the command exits quickly with `deployment ... successfully rolled out`. A paused rollout is plausible but rarer than failed probes; the question asks for the MOST likely cause."
               },
               {
-                "q": "A Deployment named `app` is currently paused (via `kubectl rollout pause`). A developer then updates the image and environment variables. When will these changes take effect?",
+                "q": "A Deployment is paused, and you change its image. When does the rollout start?",
                 "choices": [
-                  "Immediately — pausing only affects new deployments, not in-place updates",
-                  "After 5 minutes — the default pause timeout expires automatically",
-                  "When the Pod restarts due to a liveness-probe failure, which automatically resumes the rollout",
-                  "Only after `kubectl rollout resume deployment/app` is run; all queued template changes then roll out together"
+                  "Immediately",
+                  "After five minutes",
+                  "With the next restart of a pod",
+                  "After kubectl rollout resume"
                 ],
                 "correctIndex": 3,
-                "explanation": "`rollout pause` stops the Deployment controller from reconciling template changes; you can edit the template repeatedly, and once you run `rollout resume` all accumulated changes ship in a single rolling update. Liveness-probe restarts never resume a paused rollout. There is no automatic pause expiry — pauses are sticky until you resume. Pausing absolutely affects in-place updates; that is the whole point."
+                "explanation": "While a Deployment is paused, changes to its pod template do not trigger a rollout. You can make several changes and then resume the Deployment, which starts a single rollout with all of them."
               }
             ]
           },
@@ -195,59 +195,25 @@
         {
           "id": "c2-game",
           "type": "minigame",
-          "gameType": "lightning",
-          "mode": "lightning-round",
+          "gameType": "match-pair",
+          "mode": "match-pair",
           "data": {
-            "secondsPerQuestion": 7,
-            "livesAllowed": 3,
-            "questions": [
+            "pairs": [
               {
-                "q": "A developer creates a ClusterIP Service named `api-service` in namespace `backend`. A Pod in namespace `frontend` needs to reach it. Which DNS name resolves to this Service from the frontend namespace?",
-                "choices": [
-                  "api-service.backend.svc.cluster.local — full FQDN for a Service in the backend namespace",
-                  "api-service alone — works from any namespace via the cluster search domain",
-                  "api-service.backend.cluster.local — drop the `svc` segment from the FQDN",
-                  "backend.api-service.svc.cluster.local — namespace must come first"
-                ],
-                "correctIndex": 0,
-                "explanation": "Kubernetes DNS follows `<service>.<namespace>.svc.<cluster-domain>`, so `api-service.backend.svc.cluster.local` is correct from any namespace. The first option reverses service and namespace. The second drops the `svc` segment, which is required (Services live under `svc`, Pods under `pod`). The bare name `api-service` only resolves from inside the `backend` namespace because the search domain prepends the caller's namespace."
+                "left": "A pod in another namespace wants to reach the Service api-service in the namespa",
+                "right": "api-service.backend.svc.cluster.local"
               },
               {
-                "q": "A developer creates a Service of type NodePort for a web application. Which statement CORRECTLY describes how this Service works?",
-                "choices": [
-                  "NodePort requires a cloud load balancer to route external traffic to the Pods",
-                  "NodePort routes traffic only to Pods that happen to run on the node receiving the request",
-                  "NodePort is identical to ClusterIP and is only reachable from inside the cluster",
-                  "NodePort exposes the Service on a static port on every node's IP, forwarding to the backing Pods"
-                ],
-                "correctIndex": 3,
-                "explanation": "NodePort allocates a port (default range 30000–32767) on every node; kube-proxy forwards traffic from `<NodeIP>:<NodePort>` to a backing Pod, regardless of which node the Pod runs on. ClusterIP is internal-only — that is the contrast NodePort exists to bridge. By default kube-proxy load-balances across all Pods cluster-wide (you only get node-local routing if you set `externalTrafficPolicy: Local`). LoadBalancer is the type that depends on a cloud LB; NodePort works on its own and is often the building block used under a LoadBalancer."
+                "left": "An application should be reachable only from within the cluster. Which Service t",
+                "right": "ClusterIP"
               },
               {
-                "q": "A developer wants to expose an application to other Pods inside the cluster but NOT outside. Which Service type provides internal-only access?",
-                "choices": [
-                  "LoadBalancer — with spec.loadBalancerIP set to an internal IP address",
-                  "ClusterIP — the default Service type, reachable only from within the cluster",
-                  "ExternalName — resolves the Service name to an internal CNAME",
-                  "NodePort — restricted to traffic originating from inside the cluster"
-                ],
-                "correctIndex": 1,
-                "explanation": "ClusterIP allocates a virtual IP from the Service CIDR that only nodes and Pods can route to — no external exposure, and it is the default type. LoadBalancer always asks the cloud for an externally reachable LB (internal-LB annotations exist but are provider-specific and not part of the Service type itself). NodePort opens a port on every node's external IP — by definition externally reachable. ExternalName is a DNS CNAME; it does not produce a cluster IP and usually points OUT of the cluster."
-              },
-              {
-                "q": "A developer needs a Service that maps a cluster-internal DNS name to an external hostname like `database.example.com`. Which Service type provides this?",
-                "choices": [
-                  "LoadBalancer Service with externalTrafficPolicy: Cluster",
-                  "ClusterIP Service backed by a manually authored Endpoints object pointing at the external host",
-                  "ExternalName — creates a DNS CNAME in cluster DNS that resolves to the external hostname",
-                  "NodePort Service with externalIPs covering each cluster node"
-                ],
-                "correctIndex": 2,
-                "explanation": "`spec.type: ExternalName` plus `spec.externalName: database.example.com` makes the cluster DNS return a CNAME pointing at the external host — pure DNS aliasing, no proxying. NodePort with externalIPs publishes a Service ON the cluster nodes for external clients; it does not redirect cluster Pods to external hosts. A manual Endpoints object can work for IP targets but does not handle a changing external hostname or do DNS aliasing. LoadBalancer provisions an external IP for inbound traffic; it does not forward outbound from Pods to an external DNS name."
+                "left": "A Service name in the cluster should lead to database.example.com outside the cl",
+                "right": "ExternalName"
               }
             ]
           },
-          "title": "Services — Lightning Round"
+          "title": "Services — Match the Pair"
         },
         {
           "id": "c2-boss",
@@ -452,92 +418,92 @@
             "livesAllowed": 3,
             "questions": [
               {
-                "q": "A developer creates a Kubernetes Secret to store a database password. Running `kubectl get secret db-secret -o yaml` shows the password as a string of garbled-looking characters. What is the correct explanation?",
+                "q": "The values of a Secret look unreadable in the output of kubectl get secret -o yaml. Why?",
                 "choices": [
-                  "The password is encrypted with AES-256 and can only be decrypted with the cluster master key",
-                  "The value is stored as a TLS certificate, which is why it looks like a long random string",
-                  "The password is hashed with SHA-256 and cannot be recovered from the stored value",
-                  "The password is Base64-encoded, not encrypted — anyone with read access can decode it"
+                  "They are encrypted with AES",
+                  "They are TLS certificates",
+                  "They are hashed with SHA-256",
+                  "They are encoded with Base64"
                 ],
                 "correctIndex": 3,
-                "explanation": "Secret values are Base64-encoded in the YAML for safe transport of binary bytes — `echo '...' | base64 -d` recovers the original. They are not encrypted by default; real protection comes from RBAC, encryption-at-rest in etcd, or an external secret manager. The Secret here is type `Opaque` (or `generic`), not `kubernetes.io/tls`. Hashing would make the value unrecoverable by the consuming Pod, defeating the purpose. There is no built-in 'cluster master key' AES-256 wrapping unless the operator explicitly enabled encryption-at-rest providers."
+                "explanation": "The values in the field data of a Secret are Base64 strings. This is an encoding and no encryption: everybody can decode it. By default, Secrets are stored unencrypted in etcd."
               },
               {
                 "q": "A developer needs to pass a database password stored in a Kubernetes Secret as an environment variable `DB_PASSWORD` inside a container. Which Pod spec snippet achieves this?",
                 "choices": [
-                  "env: [{name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: db-secret, key: password}}}]",
-                  "env: [{name: DB_PASSWORD, value: my-secret}] — inline the literal Secret name as the env value",
-                  "volumes: [{secret: {secretName: db-secret, key: password}}]",
-                  "envFrom: [{secretRef: {name: DB_PASSWORD}}] — inject every key from the Secret named DB_PASSWORD"
+                  "env with valueFrom and secretKeyRef",
+                  "env with the name of the Secret as value",
+                  "A volume with the name DB_PASSWORD",
+                  "envFrom with configMapRef"
                 ],
                 "correctIndex": 0,
                 "explanation": "`valueFrom.secretKeyRef` pulls a single Secret key into a named environment variable — the precise way to expose one secret as one env var. The volume form (`volumes:`) projects Secret data onto the filesystem, not as env vars (and `key` is not a valid field at that level). `value: my-secret` would set the literal string 'my-secret', not the Secret's contents. `envFrom.secretRef` injects every key from a Secret named `DB_PASSWORD` (clearly not the intent — DB_PASSWORD is the env var name, not the Secret name)."
               },
               {
-                "q": "A developer needs to create a Kubernetes Secret from a literal value using an imperative command — specifically storing `password=s3cr3t`. Which command is correct?",
+                "q": "How do you create a Secret with the key password directly from a value on the command line?",
                 "choices": [
-                  "kubectl create secret generic db-secret --from-file=password=s3cr3t",
-                  "kubectl create secret docker-registry db-secret --password=s3cr3t",
-                  "kubectl create secret tls db-secret --cert=s3cr3t",
-                  "kubectl create secret generic db-secret --from-literal=password=s3cr3t"
+                  "kubectl create secret generic db --from-file=password",
+                  "kubectl create secret docker-registry db --password",
+                  "kubectl create secret tls db --key=password",
+                  "kubectl create secret generic db --from-literal=password=abc123"
                 ],
                 "correctIndex": 3,
-                "explanation": "`--from-literal=<key>=<value>` is the flag for inline key/value pairs on a `generic` (Opaque) Secret — exactly the case asked. `--from-file=password=s3cr3t` would treat `s3cr3t` as a filename and try to read it; it does not store the literal string. `tls` Secrets require a cert and key file pair, not a literal string. `docker-registry` Secrets carry registry credentials and demand `--docker-server/--docker-username/--docker-email`; `--password` alone is incomplete and the wrong secret type for a generic password."
+                "explanation": "With --from-literal, the key and the value are given on the command line. With --from-file, the value would come from a file. The types docker-registry and tls are made for registry access and certificates."
               },
               {
-                "q": "A developer needs to restrict traffic so that only Pods labelled `app=frontend` can reach Pods labelled `app=database`. All other traffic to the database Pods should be blocked. Which resource enforces this?",
+                "q": "Only pods with the label app=frontend may connect to the database pods. What do you create?",
                 "choices": [
-                  "A ResourceQuota limiting how many connections non-frontend namespaces may open",
-                  "A ClusterIP Service with session-affinity rules that pin frontend to database",
-                  "A NetworkPolicy on the database Pods allowing ingress only from app=frontend Pods",
-                  "An Ingress with a whitelist annotation naming the frontend application Pods"
+                  "A ResourceQuota",
+                  "A Service with session affinity",
+                  "A NetworkPolicy",
+                  "An Ingress"
                 ],
                 "correctIndex": 2,
-                "explanation": "A NetworkPolicy with `podSelector: {matchLabels: {app: database}}`, `policyTypes: [Ingress]`, and `ingress.from.podSelector: {matchLabels: {app: frontend}}` is the canonical pattern; once a NetworkPolicy selects a Pod, all non-matching traffic is denied. Ingress is for L7 HTTP routing into the cluster, not Pod-to-Pod policy. ResourceQuota caps API object counts and aggregate resource usage in a namespace — it does not control L4 connectivity. Service session affinity sticks a client to a backend Pod; it does not gate which clients are allowed."
+                "explanation": "A NetworkPolicy defines which connections are allowed for the selected pods. As soon as a policy selects the database pods for ingress, only the allowed sources can connect. The network plugin must support it."
               },
               {
-                "q": "A developer applies a NetworkPolicy with `spec.podSelector: {}` (empty selector) and `policyTypes: [Ingress]` with no `ingress` rules. What effect does this have?",
+                "q": "A NetworkPolicy has an empty podSelector, the policy type Ingress and no rules. What is the effect in its namespace?",
                 "choices": [
-                  "All Pods in the namespace are completely isolated from ingress traffic (default-deny ingress)",
-                  "Kubernetes rejects the manifest as invalid because no ingress rules are listed",
-                  "All Pods in the namespace allow all ingress traffic because the selector matches everything",
-                  "Only Pods without any labels are affected by this policy"
+                  "All incoming traffic to the pods is blocked",
+                  "The manifest is invalid",
+                  "All incoming traffic is allowed",
+                  "Only pods without labels are affected"
                 ],
                 "correctIndex": 0,
-                "explanation": "An empty `podSelector` matches every Pod in the namespace; `policyTypes: [Ingress]` with an empty (omitted) `ingress` list means 'apply an ingress policy that allows nothing' — the canonical default-deny pattern. Kubernetes accepts the manifest; an empty ingress list is valid and deliberate. The empty selector matches all Pods regardless of labels. The 'allow all' interpretation reverses the semantics: empty rules deny, not permit."
+                "explanation": "An empty podSelector selects all pods in the namespace. Without ingress rules, no incoming traffic is allowed: this is the default policy to deny all ingress traffic. Outgoing traffic is not affected."
               },
               {
                 "q": "A NetworkPolicy allows egress from Pods labelled `app=worker` to port 5432 (PostgreSQL). The worker Pods still cannot connect to the database. Ingress is unrestricted at the network plugin level. Which additional NetworkPolicy might be blocking the connection?",
                 "choices": [
-                  "A cluster-wide NetworkPolicy with podSelector: {} denying egress for every selected Pod",
-                  "A NetworkPolicy on the database Pods restricting ingress to a different set of source labels",
-                  "A NetworkPolicy on the worker Pods restricting ingress from other workloads",
-                  "A NetworkPolicy on the database Pods that permits egress to any external endpoint labelled with app=worker"
+                  "A policy for the namespace kube-system",
+                  "A policy on the database pods that does not allow the workers",
+                  "A policy that allows ingress to the workers",
+                  "A policy that allows egress from the database"
                 ],
                 "correctIndex": 1,
                 "explanation": "NetworkPolicies are evaluated on BOTH endpoints — egress must be allowed at the source AND ingress must be allowed at the destination. If the database has an ingress policy that does not list `app=worker` as an allowed source, the connection is dropped on arrival. The first option talks about egress FROM the database — that controls outbound traffic from the DB, not inbound from workers. A default-deny on egress would have blocked the workers entirely (and would contradict the stated 'egress is allowed'). Restricting ingress on the worker Pods affects who can talk TO the workers, not whether workers can reach the DB."
               },
               {
-                "q": "A developer needs to run a batch process that completes 10 items in total, running 3 tasks in parallel at any time. Which Job spec fields control this behaviour?",
+                "q": "A Job should process ten items, with three pods at the same time. Which fields do you set?",
                 "choices": [
-                  "spec.replicas: 10 and spec.maxSurge: 3 (Deployment-style fields)",
-                  "spec.completions: 3 and spec.parallelism: 10 (total then parallelism)",
-                  "spec.activeDeadlineSeconds: 10 and spec.backoffLimit: 3 (timeout fields)",
-                  "spec.completions: 10 and spec.parallelism: 3 (total then parallelism)"
+                  "replicas: 10 and maxSurge: 3",
+                  "completions: 3 and parallelism: 10",
+                  "activeDeadlineSeconds: 10 and backoffLimit: 3",
+                  "completions: 10 and parallelism: 3"
                 ],
                 "correctIndex": 3,
-                "explanation": "`spec.completions` is the total number of successful Pod completions required (10); `spec.parallelism` caps how many Pods may run concurrently (3). The first option swaps the two values. `replicas`/`maxSurge` are Deployment fields, not valid on Jobs. `activeDeadlineSeconds` is a wall-clock timeout (seconds, not items) and `backoffLimit` is a retry cap after failure — neither controls work distribution."
+                "explanation": "The field completions is the number of pods that must end successfully, and parallelism is the number of pods that may run at the same time. The fields replicas and maxSurge belong to a Deployment."
               },
               {
-                "q": "A developer sets `spec.activeDeadlineSeconds: 300` on a Job. What happens if the Job's Pods have not completed within 300 seconds?",
+                "q": "A Job has the field activeDeadlineSeconds: 300. What happens after 300 seconds if it has not finished?",
                 "choices": [
-                  "Kubernetes moves the Job to a suspended state and terminates its Pods 300 seconds later",
-                  "Kubernetes terminates all Pods owned by the Job and marks the Job Failed with reason DeadlineExceeded",
-                  "The Job continues running but Kubernetes records a warning event in the namespace",
-                  "Kubernetes pauses the Job and waits for manual intervention"
+                  "The Job is suspended",
+                  "Its pods are terminated, and the Job fails",
+                  "Nothing, only an event is recorded",
+                  "The Job starts again"
                 ],
                 "correctIndex": 1,
-                "explanation": "`activeDeadlineSeconds` is a hard wall-clock budget for the entire Job; on expiry the controller deletes the Pods and the Job status reports `Failed` / `DeadlineExceeded`. There is no automatic 'suspend then terminate later' workflow. The Job is not paused awaiting a human — that would be `spec.suspend: true`, which is set, not auto. The Job does not silently continue past the deadline; the deadline is enforced. Contrast `backoffLimit`, which caps retries after individual Pod failures rather than total wall-clock time."
+                "explanation": "Once a Job reaches activeDeadlineSeconds, all of its running pods are terminated, and the Job gets the status Failed with the reason DeadlineExceeded. This field takes precedence over backoffLimit."
               }
             ]
           },
@@ -572,7 +538,7 @@
     "timeMinutes": 27
   },
   "meta": {
-    "generatedAt": "2026-09-21T17:40:03.077Z",
+    "generatedAt": "2026-12-22T23:04:04.965Z",
     "totalNodes": 27,
     "totalQuestions": 61,
     "nodeTypes": [
