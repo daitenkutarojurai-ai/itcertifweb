@@ -180,6 +180,7 @@ function aboutPage(m, g) {
       <h1>About CertQuests</h1>
       <p class="lede">Free practice questions and courses for IT certification exams. You do not need an account.</p>
       <h2>The questions</h2>
+      <p>Our question banks are made by a certified IT professional. We use AI tools to help correct and update some questions.</p>
       <p>On exam pages, each question links to the official documentation it was checked against. The date of the check is next to the link.</p>
       <p>The full quizzes hold more questions than the exam pages. Many of those do not show a source yet.</p>
       <p>These are practice questions. They are not real exam questions, and a good score here does not promise a pass.</p>

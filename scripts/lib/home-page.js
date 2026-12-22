@@ -94,6 +94,7 @@ ${ps.map((p) => `            <li data-pack="${esc(p.id)}"><a href="${p.exam.url}
     <section class="band" aria-labelledby="h-how"><div class="wrap split">
       <h2 id="h-how">How the questions are made</h2>
       <div class="split-main">
+        <p>Our question banks are made by a certified IT professional.</p>
         <p>On exam pages, each question links to the official documentation it was checked against, with the date of the check.</p>
         <p>If you think an answer is wrong, use the report link under it.</p>
         <p><a href="/about/">More about CertQuests</a></p>

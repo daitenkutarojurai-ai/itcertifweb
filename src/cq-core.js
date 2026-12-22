@@ -1,4 +1,4 @@
-/* CertQuests core bundle — generated 2026-12-22T21:42:29.137Z
+/* CertQuests core bundle — generated 2026-12-22T23:34:46.024Z
  *
  * This file is concatenated by scripts/build-core.js. Do not edit by hand;
  * edit the source modules in src/*.js and re-run `npm run build-core`.
@@ -2357,9 +2357,9 @@ if (typeof module !== 'undefined' && module.exports) {
     var api = window.cqStats;
     if (!api || !api.get) return;
     var s = api.get();
-    var p = api.xpProgressForLevel ? api.xpProgressForLevel(s.level, s.xp) : 0;
-    /* p may be 0-1 or 0-100 depending on impl — normalise to 0-100 */
-    var pct = p > 1 ? p : p * 100;
+    var p = api.xpProgressForLevel ? api.xpProgressForLevel(s.xp || 0, s.level || 1) : 0;
+    /* p is 0..1 inside the current level */
+    var pct = p * 100;
     pct = Math.max(0, Math.min(100, pct));
     hud.querySelector('.cq-hud-xp-fill').style.width = pct + '%';
   }
