@@ -195,9 +195,10 @@ function questionBlock(s, n, o = {}) {
   const { q } = s;
   const right = R.correctSet(q);
   const L = (i) => String.fromCharCode(65 + i);
-  const host = new URL(s.source_url).hostname.replace(/^www\./, '');
+  const h = o.tag || 'h3';
+  const src = s.source_url ? `Source: <a href="${esc(s.source_url)}" rel="noopener">${esc(new URL(s.source_url).hostname.replace(/^www\./, ''))}</a>, checked ${time(s.checked_on)}. ` : '';
   return `      <article class="q" id="q-${esc(q.id)}" data-correct="${right.join(',')}">
-        <h3 class="q-n">${o.heading || `Question ${n}`}</h3>
+        <${h} class="q-n">${o.heading || `Question ${n}`}</${h}>
         <p class="q-text">${rich(q.question)}</p>${right.length > 1 ? `\n        <p class="q-pick">Choose ${right.length}.</p>` : ''}
         <ol class="q-opts">
 ${q.options.map((o, i) => `          <li class="q-opt"><span class="q-b">${L(i)}</span><span class="q-t">${rich(o)}</span></li>`).join('\n')}
@@ -206,7 +207,7 @@ ${q.options.map((o, i) => `          <li class="q-opt"><span class="q-b">${L(i)}
           <summary>Show the answer</summary>
           <p><strong>${right.length > 1 ? 'Answers' : 'Answer'}: ${right.map((i) => `${L(i)}. ${rich(q.options[i])}`).join(' and ')}</strong></p>
           <p>${rich(q.explanation)}</p>
-          <p class="q-src">Source: <a href="${esc(s.source_url)}" rel="noopener">${esc(host)}</a>, checked ${time(s.checked_on)}. <a href="/contact.html?q=${encodeURIComponent(q.id)}" rel="nofollow">Report this question</a></p>
+          <p class="q-src">${src}<a href="/contact.html?q=${encodeURIComponent(q.id)}" rel="nofollow">Report this question</a></p>
         </details>
       </article>`;
 }
@@ -226,7 +227,7 @@ function factsTable(rec, status) {
   for (const [k, name] of FACTS) {
     const f = facts.get(k);
     if (f) add(esc(f.label || name), esc(f.value) + src(f));
-    else if (k !== 'languages') add(name, '<span class="muted">Not confirmed yet</span>');
+    else if (k !== 'languages' && status !== 'retired') add(name, '<span class="muted">Not confirmed yet</span>');
   }
   return `        <table class="facts">
           <caption>Exam facts</caption>
@@ -514,5 +515,5 @@ function main() {
   if (check && changed.length) { console.error(`Out of date: ${changed.join(', ')}\nRun: node scripts/gen-exam-pages.js`); process.exit(1); }
 }
 
-module.exports = { build, loadModel, renderRail, questionBlock, factsTable, axis, title, codes, day, time, num, plural, practiceUrl, packTitle, sortPacks, STATUS, INDEXED_VENDORS };
+module.exports = { build, loadModel, renderRail, questionBlock, factsTable, lastChecked, replacement, breadcrumb, statusCell, axis, title, codes, day, time, num, plural, practiceUrl, packTitle, sortPacks, STATUS, INDEXED_VENDORS };
 if (require.main === module) main();
