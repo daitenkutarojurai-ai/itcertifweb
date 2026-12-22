@@ -6,22 +6,22 @@
     "tier": "free",
     "version": "1.0.4",
     "question_count": 60,
-    "last_updated": "2026-05-23",
+    "last_updated": "2026-12-22",
     "notes": " [gcp-pde batch 1: 1 FACTUAL FIX (pde-008 row-access policy) + bulk tag pass adding `gcp-pde` to every question] [gcp-pde keyword-balance batch 1 (2026-05-23): 13 questions — keyword-tell distractors balanced so shared stems words appear in at least one distractor: pde-006/020/025/028/030/033/035/038/041/043/045/046/054] | 2026-05-23 keyword-balance pass: 29 questions fixed (0% tell rate)",
     "updated": "2026-05-23"
   },
   "questions": [
     {
       "id": "pde-001",
-      "question": "A retail company tracks billions of product view events per day. Analysts need to query the last 7 days of events by product category with sub-second latency. Which BigQuery feature best accelerates these repetitive aggregation queries without moving data?",
+      "question": "Analysts run the same aggregation over a very large BigQuery table many times a day. Which feature stores the precomputed result and keeps it up to date?",
       "options": [
-        "Export data to Bigtable and query per product with HBase-compatible APIs for a low-latency read view — Bigtable is row-key oriented; it cannot aggregate across product categories with a SQL view, requiring custom application logic",
-        "Create a materialized view that precomputes daily aggregates by product category",
-        "Partition the table by ingestion time and cluster by product category, then run standard SQL queries without a materialized view — this reduces scan size but does not precompute aggregates; each query still scans the matching product partition",
-        "Enable BigQuery BI Engine reservations to cache the most frequently queried data in memory and serve the product category aggregation view faster — BI Engine accelerates interactive queries but does not precompute aggregates; a materialized view is needed for precomputed product summaries"
+        "A table snapshot",
+        "A materialized view",
+        "A row-level access policy",
+        "An external table"
       ],
       "correct": 1,
-      "explanation": "Materialized views precompute and store query results, automatically refreshing on new data. For repetitive aggregation queries over a rolling 7-day window by category, they eliminate redundant computation. BI Engine accelerates ad-hoc queries but is better for interactive dashboards. Partitioning/clustering helps scan cost but does not precompute aggregates. Bigtable is for key-value lookups, not analytical aggregation.",
+      "explanation": "Materialized views are precomputed views that periodically cache the results of a query. They make frequent, predictable queries faster and cheaper. A snapshot keeps the state of a table at one point in time and is not updated.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -31,15 +31,15 @@
     },
     {
       "id": "pde-002",
-      "question": "A streaming pipeline built on Dataflow ingests IoT sensor readings from 10,000 devices. Some devices occasionally go silent for up to 90 seconds before resuming. The team needs to emit one aggregate per device per activity burst, regardless of silence gaps. Which windowing strategy should they use?",
+      "question": "Devices send readings in bursts, with pauses in between. You need one result for each burst of activity. Which window type do you use in Dataflow?",
       "options": [
-        "Global windows with a periodic trigger firing every 90 seconds",
-        "Session windows with a 90-second inactivity gap timeout per device key",
-        "Sliding windows of 90-second width with a 30-second slide interval",
-        "Fixed (tumbling) windows of 90-second duration per device"
+        "A global window",
+        "Session windows",
+        "Sliding windows",
+        "Fixed windows"
       ],
       "correct": 1,
-      "explanation": "Session windows group events separated by gaps smaller than a defined timeout. With a 90-second gap timeout keyed per device, each continuous burst of sensor data forms one session, and silence for 90+ seconds closes the window. Fixed/tumbling windows split bursts artificially at clock boundaries. Sliding windows create overlapping aggregates. Global windows with periodic triggers do not adapt to per-device activity patterns.",
+      "explanation": "A session window contains the elements within a gap duration of another element. When no data arrives for longer than the gap, the window ends. Fixed and sliding windows have a set length, whatever the activity is.",
       "tags": [
         "dataflow",
         "gcp-pde"
@@ -49,15 +49,15 @@
     },
     {
       "id": "pde-003",
-      "question": "A data engineering team needs to migrate 200 TB of historical log files from an on-premises NFS server to Cloud Storage. The migration must complete within 48 hours and the on-premises network supports 1 Gbps sustained throughput. Which approach is most appropriate?",
+      "question": "Many files on an NFS server in a data center should be copied to Cloud Storage over the existing network, with a managed service. What do you use?",
       "options": [
-        "Run gsutil -m cp with parallel composite uploads from multiple on-premises machines",
-        "Use Transfer Appliance to ship the data physically to Google and import to Cloud Storage",
-        "Use Dataflow with a custom I/O connector reading from NFS and writing to Cloud Storage",
-        "Configure Storage Transfer Service with a source agent pool on the on-premises server"
+        "Pub/Sub",
+        "Cloud CDN",
+        "Datastream",
+        "Storage Transfer Service"
       ],
       "correct": 3,
-      "explanation": "Storage Transfer Service supports on-premises sources via agent pools — agents are installed on the source servers and manage parallel, reliable transfer to Cloud Storage. At 1 Gbps sustained, 200 TB can be transferred in roughly 44 hours, which fits the 48-hour window. gsutil -m cp lacks centralized scheduling, retries, and bandwidth management at this scale. Transfer Appliance is for offline scenarios where network bandwidth is severely limited. Dataflow adds unnecessary complexity for a bulk file copy.",
+      "explanation": "Storage Transfer Service moves data between object and file storage systems, also from on-premises storage to Cloud Storage. For this, agents run near the source. Datastream replicates changes of databases.",
       "tags": [
         "cloud-storage",
         "gcp-pde"
@@ -67,15 +67,15 @@
     },
     {
       "id": "pde-004",
-      "question": "A financial services company stores customer transaction records in Cloud Spanner. Queries frequently join a `transactions` table with an `accounts` table on `account_id`. The team wants to minimize cross-node RPC calls for this join. Which Spanner design feature should they use?",
+      "question": "In Spanner, the tables accounts and transactions are often joined by the account ID. How do you store the related rows physically together?",
       "options": [
-        "Shard both accounts and transactions tables manually by hashing account_id across multiple databases — manual sharding duplicates application complexity and does not leverage Cloud Spanner's native interleaving, which co-locates rows for the same accounts on the same server",
-        "Use commit timestamps on the transactions table to enforce time-ordering of writes for accounts that share an account_id — commit timestamps impose serialization overhead and do not reduce cross-server joins between accounts and their transactions",
-        "Interleave the `transactions` table inside the `accounts` table using `account_id`",
-        "Create a secondary index on account_id in both tables to speed up the join between accounts and transactions — secondary indexes improve lookup speed but do not physically co-locate accounts and transaction rows, so the join still crosses server boundaries"
+        "With one database for each account",
+        "With a time stamp column in both tables",
+        "With transactions as an interleaved table of accounts",
+        "With a random primary key in both tables"
       ],
       "correct": 2,
-      "explanation": "Interleaved tables in Cloud Spanner co-locate child rows with their parent row in the same Spanner split, eliminating cross-node RPCs for parent-child joins. Transactions interleaved inside accounts on `account_id` means all transactions for an account are stored adjacent to that account row. Secondary indexes speed lookups but do not eliminate cross-node joins. Manual sharding is managed by Spanner automatically. Commit timestamps track change order but do not affect co-location.",
+      "explanation": "An interleaved table is a child of a parent table, and its rows are stored next to the parent row. This can improve the performance of queries on tables in a parent-child relationship. Random keys would separate the rows.",
       "tags": [
         "spanner",
         "gcp-pde"
@@ -85,15 +85,15 @@
     },
     {
       "id": "pde-005",
-      "question": "A healthcare company needs to load 10 years of patient visit records stored as Avro files in Cloud Storage into BigQuery for long-term analytics. The data is static and never changes after loading. Which loading method best balances speed, cost, and simplicity?",
+      "question": "A large, fixed set of Avro files in Cloud Storage should be loaded into BigQuery once. What is the simplest way?",
       "options": [
-        "Create an external (federated) table pointing to the Avro files in Cloud Storage and query them in place without loading — external tables avoid loading but incur per-query Cloud Storage read costs and do not benefit from BigQuery's native columnar storage",
-        "Stream each record individually using the BigQuery Streaming API to populate the table in near-real-time from Cloud Storage — Streaming API is designed for low-latency record-by-record inserts, not batch loading from Cloud Storage Avro files",
-        "Use BigQuery load jobs with WRITE_TRUNCATE to batch-load all Avro files directly from Cloud Storage",
-        "Use Dataflow with a BigQuery sink to transform and load the Avro files from Cloud Storage in parallel — Dataflow adds transformation capability but introduces an extra managed service for a simple load job that BigQuery load jobs handle natively from Cloud Storage"
+        "Stream each record individually",
+        "Convert all files to CSV by hand",
+        "A BigQuery load job for the files",
+        "A Pub/Sub topic with one message for each file"
       ],
       "correct": 2,
-      "explanation": "BigQuery load jobs are the recommended way to bulk-load static data from Cloud Storage. They are free (no charge per byte loaded), support Avro natively with automatic schema detection, and are fast for large datasets. Streaming inserts are charged per byte and suited for real-time data, not historical bulk loads. External tables avoid loading but incur query-time GCS scan costs and have no caching. Dataflow adds transformation capability but is unnecessary overhead for a straight load of already-structured Avro files.",
+      "explanation": "A load job reads the Avro files from Cloud Storage in a batch. The table schema is automatically retrieved from the self-describing source data. Streaming is meant for data that arrives continuously.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -103,15 +103,15 @@
     },
     {
       "id": "pde-006",
-      "question": "A data platform team wants to enforce data quality rules across raw and curated zones of their Cloud Storage-based data lake — including schema validation, null checks, and referential integrity — with results visible in a central governance UI. Which GCP service best addresses this requirement?",
+      "question": "A team wants to define rules for the quality of BigQuery tables, for example no empty values, and to see the results of regular checks. Which feature fits?",
       "options": [
-        "Configure BigQuery data policies and column-level security tags to enforce quality standards — controls access rather than producing data quality results",
-        "Build a Cloud Composer DAG that runs custom Python validation scripts and writes results to a shared BigQuery audit table for governance review",
-        "Use Dataplex data quality tasks with YAML-based rule definitions, surfacing results in the Dataplex console with pass/fail metrics per rule",
-        "Apply Cloud DLP inspection jobs over each zone and surface results in the DLP dashboard — detects sensitive data, not schema or null-check quality results"
+        "BigQuery time travel",
+        "Cloud Billing budgets",
+        "Automatic data quality",
+        "VPC Service Controls"
       ],
       "correct": 2,
-      "explanation": "Dataplex provides native data quality tasks that run on BigQuery tables and GCS data assets. Rules are defined in YAML (row completeness, column nullability, referential checks) and results appear in the Dataplex console with pass/fail metrics. Cloud DLP is for sensitive data discovery, not schema or null validation. Cloud Composer DAGs can do validation but require custom code and lack a built-in governance UI. BigQuery data policies control access, not quality.",
+      "explanation": "With automatic data quality in Knowledge Catalog (formerly Dataplex), you define rules, run scans on a schedule and see which rules passed or failed. Alerts are possible as well. Time travel shows earlier states of a table, but does not check them.",
       "tags": [
         "dataplex",
         "gcp-pde"
@@ -121,15 +121,15 @@
     },
     {
       "id": "pde-007",
-      "question": "An e-commerce company's Dataflow streaming pipeline processes order events from Pub/Sub. During flash sales, message volume spikes 20x. The pipeline's workers fall behind and event processing latency climbs to 30 minutes. What should the team configure to automatically handle these spikes without manual intervention?",
+      "question": "During sales events, a streaming pipeline in Dataflow has too few workers, although autoscaling is on. The upper bound is reached. What do you change?",
       "options": [
-        "Switch from Dataflow Streaming Engine to a batch pipeline that processes hourly micro-batches to smooth out traffic spikes — batch processing introduces 1-hour latency and does not scale workers in real time to handle sudden spikes",
-        "Configure Pub/Sub message ordering keys to serialize event processing and reduce contention among workers during spikes — ordering keys serialize messages per key, limiting parallelism and reducing the ability to add more workers during traffic spikes",
-        "Increase the maxNumWorkers setting in the Dataflow pipeline so autoscaling can add workers during spikes",
-        "Add a Pub/Sub dead-letter topic to capture overflow messages and replay them during off-peak periods for workers to process — dead-letter handling delays processing rather than scaling workers to meet demand during spikes"
+        "The name of the pipeline",
+        "The region of the bucket",
+        "The maximum number of workers",
+        "The format of the messages"
       ],
       "correct": 2,
-      "explanation": "Dataflow supports horizontal autoscaling by adding workers up to maxNumWorkers. Raising this ceiling allows the pipeline to scale out during flash-sale spikes and handle 20x volume without manual changes. Switching to batch loses real-time processing. Dead-letter topics handle undeliverable messages, not throughput lag. Message ordering keys serialize delivery per key, which would worsen throughput under spike conditions.",
+      "explanation": "Dataflow chooses the number of workers according to the load, but not above the limit that is set with maxNumWorkers. A higher value allows more workers during peaks. When the load decreases, the number goes down again.",
       "tags": [
         "dataflow",
         "gcp-pde"
@@ -139,15 +139,15 @@
     },
     {
       "id": "pde-008",
-      "question": "A company stores raw event logs in a BigQuery table partitioned by `event_date`. Security policy requires that analysts in the EU region must not be able to read rows where `region = 'US'`. Which BigQuery feature enforces this row-level restriction?",
+      "question": "Analysts may only see the rows of their own region in a BigQuery table. Which feature do you use?",
       "options": [
-        "Apply a column-level policy tag to the `region` column and restrict access via Data Catalog taxonomy",
-        "Create BigQuery row access policies that bind the `region = 'EU'` filter to the analysts' IAM group",
-        "Use BigQuery authorized views that filter rows by `region` and grant analysts access only to the view",
-        "Partition the table by `region` column and revoke partition-level IAM permissions for US partitions"
+        "A policy tag on a column",
+        "A row-level access policy",
+        "A table snapshot",
+        "A clustering column"
       ],
       "correct": 1,
-      "explanation": "BigQuery row access policies (introduced as row-level security) attach filter predicates to IAM principals, transparently applying a WHERE clause to every query that principal runs. Assigning `region = 'EU'` to the EU analysts' group prevents them from ever reading US rows. Policy tags control column-level access (masking/encryption), not row filtering. Authorized views work but require maintaining a separate view per region and granting access to underlying tables. BigQuery partitioning is by date or integer range, not arbitrary column values for IAM-level row restriction.",
+      "explanation": "With row-level access policies, you define which rows of a table a user or group can see. A policy tag protects whole columns. Clustering changes how the data is sorted and has no influence on permissions.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -158,15 +158,15 @@
     },
     {
       "id": "pde-009",
-      "question": "A startup ingests clickstream events into Pub/Sub and processes them with a Dataflow pipeline that writes to BigQuery. On some days, source systems publish events with timestamps up to 2 hours late due to mobile app offline buffering. The team needs accurate hourly aggregates that account for these late arrivals. What is the correct Dataflow configuration?",
+      "question": "Events for an hourly report in Dataflow may arrive up to two hours late. They should be counted in the hour in which they happened. What do you use?",
       "options": [
-        "Configure Pub/Sub message retention to 2 hours and re-read the topic after each window closes",
-        "Set the pipeline's allowed lateness to 2 hours and use event-time fixed windows with an accumulating trigger",
-        "Deploy a second pipeline that reads the BigQuery output table and corrects late records with UPDATE statements",
-        "Use processing-time windows and set a 2-hour fixed delay before emitting results for each window"
+        "Windows by the time of processing",
+        "Windows by event time, with allowed lateness",
+        "One global window without a trigger",
+        "A separate topic for each hour"
       ],
       "correct": 1,
-      "explanation": "Apache Beam / Dataflow supports allowed lateness on event-time windows. Setting allowed lateness to 2 hours means the window will continue to accept late elements arriving up to 2 hours after the watermark passes the window end. Combined with an accumulating (or accumulating+retracting) trigger, the pipeline emits updated aggregates as late data arrives. Processing-time windows lose event-time accuracy. Re-reading a Pub/Sub topic after window close is not a reliable pattern. BigQuery UPDATE-based correction is complex and expensive.",
+      "explanation": "Event-time windows assign each element according to its own time stamp. Data that arrives after the watermark has passed the end of the window is late data. With allowed lateness, it can still be added to the right window.",
       "tags": [
         "dataflow",
         "gcp-pde"
@@ -176,15 +176,15 @@
     },
     {
       "id": "pde-010",
-      "question": "A logistics company needs to replicate ongoing changes from a PostgreSQL database running on Cloud SQL into BigQuery for near-real-time analytics dashboards. The replication must capture INSERT, UPDATE, and DELETE operations with minimal latency. Which service should they use?",
+      "question": "Inserts, updates and deletes in a PostgreSQL database should be replicated to BigQuery with little delay. Which service do you use?",
       "options": [
-        "Configure BigQuery Data Transfer Service to copy the entire Cloud SQL table to BigQuery hourly without incremental capture — full table copies are expensive for large tables and do not provide the near-real-time incremental change capture required",
-        "Schedule a Cloud Composer DAG to run nightly MERGE queries comparing source and destination tables — nightly MERGE does not capture intra-day changes from PostgreSQL and lacks the low-latency CDC that Datastream provides",
-        "Deploy a Dataflow pipeline that polls the Cloud SQL database every minute for changed rows without using capture semantics — polling every minute misses changes between polls and adds load to the PostgreSQL source without the efficiency of binlog-based change capture",
-        "Use Datastream to capture CDC events from the PostgreSQL source and stream them into BigQuery"
+        "Cloud Scheduler",
+        "Storage Transfer Service",
+        "Cloud CDN",
+        "Datastream"
       ],
       "correct": 3,
-      "explanation": "Datastream is Google Cloud's fully managed change data capture (CDC) and replication service. It reads the PostgreSQL WAL log to capture INSERTs, UPDATEs, and DELETEs in near real time and writes a stream of change events directly into BigQuery. This provides low-latency replication without querying the source database. Cloud Composer nightly jobs have multi-hour latency. BigQuery DTS supports scheduled full copies but not CDC. Polling every minute misses intra-minute changes and adds load to the source database.",
+      "explanation": "Datastream is a serverless service for change data capture and replication. It reads the changes from the source database and writes them to destinations such as BigQuery. Storage Transfer Service moves files and objects.",
       "tags": [
         "datastream",
         "gcp-pde"
@@ -196,10 +196,10 @@
       "id": "pde-011",
       "question": "A media company stores user engagement events in Bigtable with row keys formatted as `user_id#event_type#timestamp`. During peak hours, writes are hotspotting on a small number of tablets. Which row key redesign best eliminates the hot spot?",
       "options": [
-        "Replace user_id with a sequential auto-increment integer to spread rows across the key space and distribute tablets evenly — sequential integers preserve the same monotonic ordering problem, concentrating writes to the same tablets at the tail of the key range",
-        "Add an additional region field at the end of the row key to increase key cardinality across tablets — appending a region field at the end of the key does not break the monotonic hotspot caused by user_id; rows are still sequentially written to the same tablets",
-        "Prepend a 2-byte hash prefix (salt) of `user_id` to distribute rows across tablets evenly",
-        "Use a composite key with event_type#user_id#timestamp to co-locate events by type across tablets — prefixing with event_type groups all events of the same type on the same tablets, creating new hotspots if certain event types are much more frequent"
+        "Use a number that increases with each row",
+        "Add the region at the end of the key",
+        "Start the key with a value that spreads the writes",
+        "Use the event type as the only key"
       ],
       "correct": 2,
       "explanation": "Bigtable stores rows in sorted order; sequential or repeated-prefix keys concentrate writes on the same tablet (hot spot). Prepending a hash-derived salt (e.g., 2-byte prefix derived from hashing user_id) distributes the key space evenly across tablets, eliminating the hot spot. Auto-increment integers create a new sequential hot spot at the current highest value. Appending a region field does not change the leading prefix distribution. Reordering to event_type first moves the hot spot to the most popular event type.",
@@ -212,15 +212,15 @@
     },
     {
       "id": "pde-012",
-      "question": "A financial company needs to train a regression model to predict loan default probability using 50 structured features stored in BigQuery. The data science team has limited ML engineering experience and wants to avoid writing model training code. Which GCP approach minimizes custom code?",
+      "question": "A team knows SQL, but has little experience with machine learning. It wants to predict from data in BigQuery whether a loan will be repaid. What is the simplest way?",
       "options": [
-        "Deploy a Dataflow pipeline to preprocess features and train a scikit-learn model on worker nodes",
-        "Export BigQuery data to Cloud Storage and train a model with Vertex AI custom training containers",
-        "Use Vertex AI Workbench to write a TensorFlow Keras model trained on the BigQuery data",
-        "Use BigQuery ML with CREATE MODEL and model_type='LOGISTIC_REG' directly on the BigQuery table"
+        "A custom training container",
+        "A TensorFlow model in a notebook",
+        "A Spark job on a cluster",
+        "A logistic regression model in BigQuery ML"
       ],
       "correct": 3,
-      "explanation": "BigQuery ML allows data analysts to create and train models using SQL inside BigQuery, with no need to export data or write Python/TensorFlow code. `CREATE MODEL ... OPTIONS(model_type='LOGISTIC_REG')` trains a logistic regression directly on BigQuery tables. Vertex AI Workbench and custom training containers require ML engineering code. Dataflow is a data processing framework, not a model training platform.",
+      "explanation": "With BigQuery ML, you create a model with the SQL statement CREATE MODEL. The model type LOGISTIC_REG is made for classification, for example yes or no. The data stays in BigQuery.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -230,15 +230,15 @@
     },
     {
       "id": "pde-013",
-      "question": "A social platform ingests 5 million user activity events per second via Pub/Sub. Multiple downstream systems — analytics, fraud detection, and personalization — each need to consume every event independently at their own pace. What Pub/Sub architecture supports this requirement?",
+      "question": "Three systems must each read every event of a Pub/Sub topic at their own speed. What do you create?",
       "options": [
-        "Create three separate Pub/Sub topics and route events to each downstream topic based on event type — routing by event type fans out events but requires the producer to know all downstream consumers and publish to multiple topics simultaneously",
-        "Deploy Pub/Sub Lite with a single partition and have all downstream consumers read from the same partition offset — a single partition serializes reads and does not allow independent downstream consumers to receive all messages at their own pace",
-        "Use a single Pub/Sub subscription with message filtering attributes per downstream consumer — a shared subscription delivers each message to only one consumer; filtering does not duplicate messages to multiple downstream systems",
-        "Create one Pub/Sub topic with a separate subscription for each downstream consumer system"
+        "Three topics that the publisher fills",
+        "One subscription that all systems share",
+        "One subscription with an ordering key",
+        "One subscription for each system"
       ],
       "correct": 3,
-      "explanation": "Pub/Sub implements fan-out by allowing multiple subscriptions on a single topic. Each subscription receives an independent copy of every message and maintains its own offset, so analytics, fraud detection, and personalization can each consume at their own pace without interfering with each other. Separate topics require the publisher to send to three topics. Shared subscription with filtering still competes for messages — only one subscriber gets each message. Pub/Sub Lite single-partition is designed for ordered, low-throughput use cases and does not support independent fan-out.",
+      "explanation": "A topic can have several subscriptions, and each one gets all messages. A slow system does not hinder the others. If several subscribers share one subscription, the messages are divided among them.",
       "tags": [
         "pubsub",
         "gcp-pde"
@@ -248,15 +248,15 @@
     },
     {
       "id": "pde-014",
-      "question": "A data governance team needs to attach business-context metadata — such as data owner, sensitivity classification, and SLA tier — to hundreds of BigQuery tables and Cloud Storage assets across multiple projects. The metadata must be searchable by other teams. Which GCP service is designed for this purpose?",
+      "question": "A governance team wants to add information such as the owner and the classification to tables, in a form that others can search. What does it use?",
       "options": [
-        "Apply resource labels in the GCP Console to all assets and query them via Cloud Asset Inventory",
-        "Create tag templates in Cloud Data Catalog and attach tags to BigQuery tables and GCS assets",
-        "Use BigQuery Labels to add key-value pairs to tables and query them with INFORMATION_SCHEMA",
-        "Store metadata in a Cloud Spanner table and expose it via a custom REST API"
+        "The names of the tables",
+        "Aspects in Knowledge Catalog",
+        "The comments in the billing report",
+        "A log bucket for each table"
       ],
       "correct": 1,
-      "explanation": "Cloud Data Catalog is the GCP metadata management and data discovery service. Tag templates define custom metadata fields (owner, classification, SLA tier), and tags can be attached to BigQuery tables, columns, Cloud Storage files, and other GCP data assets. All tags are indexed and searchable across projects via the Data Catalog search UI and API. BigQuery Labels are key-value pairs for cost allocation, not rich structured metadata. Spanner custom metadata requires building and maintaining a separate service. Resource labels support cost tracking but lack schema-based rich metadata and cross-asset search.",
+      "explanation": "In Knowledge Catalog (formerly Dataplex), aspects add structured metadata to entries such as tables. An aspect type defines the fields. Colleagues can so find data and see who is responsible for it.",
       "tags": [
         "data-catalog",
         "gcp-pde"
@@ -266,15 +266,15 @@
     },
     {
       "id": "pde-015",
-      "question": "A data engineering team runs large Apache Spark ETL jobs on Dataproc. The jobs run once daily for 3 hours and do not require persistent clusters. The team wants to minimize cost. What is the recommended Dataproc pattern?",
+      "question": "A Spark job runs three hours a day. How do you avoid costs for an idle cluster?",
       "options": [
-        "Keep a permanent Dataproc cluster running 24/7 and submit jobs to it throughout the day to save cluster creation time",
-        "Switch from Dataproc to a Dataflow pipeline with a Spark runner to reuse existing Spark code",
-        "Create an ephemeral Dataproc cluster at job start, run the Spark job,.",
-        "Use a Dataproc High Availability cluster with 3 master nodes to reduce the risk of job failure"
+        "Run the cluster all day with autoscaling",
+        "Use three master nodes",
+        "Create a cluster for the job and delete it afterwards",
+        "Store the results on the local disks"
       ],
       "correct": 2,
-      "explanation": "Dataproc ephemeral clusters — created on demand, used for the duration of the job, then deleted — are the recommended cost optimization pattern. Charges apply only while the cluster exists, so a 3-hour daily job incurs 3 hours of cluster cost rather than 24 hours. Persistent 24/7 clusters waste resources during idle hours. HA clusters with 3 masters increase cost and are warranted for production SLAs, not cost savings. Rewriting Spark jobs as Dataflow pipelines is a significant engineering effort with no guaranteed cost benefit. then delete the cluster immediately after completion",
+      "explanation": "A workflow with a managed cluster creates the cluster, runs the jobs and deletes the cluster at the end. The data should be in Cloud Storage or BigQuery, so it is still available afterwards. The service was formerly called Dataproc.",
       "tags": [
         "dataproc",
         "gcp-pde"
@@ -287,10 +287,10 @@
       "id": "pde-016",
       "question": "A data team uses Cloud Composer (managed Apache Airflow) to orchestrate nightly BigQuery transformations. One DAG task consistently fails due to rate limit errors from a downstream API. The team wants the task to automatically retry with exponential back-off without blocking other tasks. Which Airflow configuration achieves this?",
       "options": [
-        "Add a PythonSensor before the task that polls the API every 5 minutes until it stops rate-limiting — sensors block a worker slot until the condition passes; using a sensor as a retry mechanism wastes worker resources compared to task-level retry configuration",
-        "Use Airflow pools with a concurrency limit of 1 to queue retry attempts for the API-calling task — pools limit concurrent task instances, not retry attempts; setting concurrency to 1 serialises all tasks in the pool, not just retry logic",
-        "Set `retries=3`, `retry_delay=timedelta(minutes=5)`,.",
-        "Configure a Cloud Monitoring alert to detect the failure and trigger a Cloud Function that re-runs the DAG as a manual retry — external retrigger via Cloud Function adds latency and bypasses Airflow's native retry tracking and backoff logic"
+        "A sensor that waits for the whole night",
+        "A pool with one slot for all tasks",
+        "Retries with a delay and exponential backoff for the task",
+        "An alert that starts the pipeline again"
       ],
       "correct": 2,
       "explanation": "Airflow task-level retry parameters — `retries`, `retry_delay`, and `retry_exponential_backoff=True` — instruct the scheduler to automatically re-run the failed task with increasing delays, without holding up other independent tasks in the DAG. Cloud Monitoring + Cloud Function adds unnecessary complexity for a simple retry. Airflow pools limit concurrency but do not implement back-off. Sensors pause the DAG run while waiting and do not retry the original task. and `retry_exponential_backoff=True` directly on the failing task operator",
@@ -306,10 +306,10 @@
       "id": "pde-017",
       "question": "A telecom company needs to detect anomalous call patterns in real time. Their Dataflow pipeline uses a 5-minute fixed window over call events. Some legitimate calls last longer than 5 minutes and their end event arrives in the next window. The aggregation must count completed calls per window accurately. What Beam feature handles this?",
       "options": [
-        "Apply a side input containing a lookup table of call start times to enrich each call-end event — a side input enriches records but does not update the result of the fixed window when late call-end events arrive after the window has closed",
-        "Use a global window with a count-based trigger that fires after every 1,000 events regardless of the fixed event-time window boundaries — a global window removes event-time grouping entirely; late events are not associated with their original fixed window",
-        "Configure sliding windows with a 10-minute width and 5-minute fixed slide to overlap consecutive windows and reduce missed events — sliding windows aggregate across overlapping periods rather than correcting late data within a specific fixed window",
-        "Enable allowed lateness on the 5-minute fixed window so late call-end events update the correct window"
+        "A side input with the start times",
+        "A global window with a trigger by count",
+        "Sliding windows of ten minutes",
+        "Allowed lateness for the window"
       ],
       "correct": 3,
       "explanation": "Allowed lateness in Apache Beam permits elements whose event timestamp falls in an already-closed window to be assigned to that window and update the result. For a call that started in window W but whose end event arrives after the watermark passes the end of W, allowed lateness (e.g., 10 minutes) ensures it updates window W rather than being discarded. Global windows with count triggers ignore event-time semantics entirely. Sliding windows create overlapping aggregates, double-counting calls. Side inputs provide lookup enrichment, not late-data handling.",
@@ -322,15 +322,15 @@
     },
     {
       "id": "pde-018",
-      "question": "A retail company ingests product catalog data from an on-premises Oracle database into BigQuery every night. The ETL involves joins, type conversions, and business logic transformations. The data engineering team prefers a visual, code-free transformation interface. Which GCP service best fits this requirement?",
+      "question": "A team wants to build data pipelines in a web interface, without writing code, on a managed service. Which product fits best?",
       "options": [
-        "Configure a Dataflow Flex Template with a custom Java SDK pipeline for the Oracle-to-BigQuery ETL",
-        "Use Cloud Data Fusion with the Wrangler transform plugin to visually design the Oracle-to-BigQuery pipeline",
-        "Build a Cloud Composer DAG using BigQuery operators to run SQL-based transformation steps",
-        "Use Datastream to replicate Oracle change events directly into BigQuery without transformation"
+        "Pub/Sub",
+        "Cloud Data Fusion",
+        "Cloud Shell",
+        "Artifact Registry"
       ],
       "correct": 1,
-      "explanation": "Cloud Data Fusion is a fully managed, cloud-native data integration platform with a visual pipeline designer. The Wrangler plugin provides an interactive, code-free interface for data transformation — applying joins, type conversions, and business logic transformations via point-and-click. Datastream is CDC-only and does not support complex transformations. Cloud Composer DAGs require writing Python and SQL code. Dataflow Flex Templates require Java or Python SDK development.",
+      "explanation": "Cloud Data Fusion is a fully managed service for data integration. In its web interface, you connect data sources, transform data and transfer it to a destination without managing infrastructure.",
       "tags": [
         "data-fusion",
         "gcp-pde"
@@ -340,15 +340,15 @@
     },
     {
       "id": "pde-019",
-      "question": "A data team stores 500 TB of raw JSON log files in Cloud Storage. The data is accessed daily for the first 30 days, then accessed once a month for 6 months, then rarely accessed after that. What lifecycle policy minimizes cost while maintaining data availability?",
+      "question": "Log files are read daily for 30 days, then about once a month, and after a year almost never. Which lifecycle reduces the costs?",
       "options": [
-        "Keep all data in Standard storage to ensure immediate availability when accessed infrequently",
-        "Transition objects to Nearline after 30 days, then to Coldline after 90 days, then to Archive after 365 days",
-        "Set a lifecycle rule to delete all objects after 30 days to eliminate storage costs entirely",
-        "Move all objects to Nearline immediately on upload to reduce storage costs from the start"
+        "Standard storage for the whole time",
+        "Standard, then Nearline, then Archive",
+        "Archive from the first day",
+        "Deletion after 30 days"
       ],
       "correct": 1,
-      "explanation": "Cloud Storage lifecycle management can automatically transition objects to lower-cost storage classes based on age. Moving to Nearline (minimum 30-day retention, $0.01/GB) after 30 days, to Coldline (90-day minimum, $0.004/GB) after 90 days, and to Archive (365-day minimum, $0.0012/GB) after 1 year matches the access pattern while minimizing cost. Deleting after 30 days loses the data. Standard storage is unnecessarily expensive for rarely accessed data. Moving to Nearline on upload incurs retrieval fees for the first 30 days of frequent access.",
+      "explanation": "Nearline is meant for data that is read about once a month, and Archive for data that is read less than once a year. Archive from the first day would cause high retrieval costs, and a deletion would lose the data.",
       "tags": [
         "cloud-storage",
         "gcp-pde"
@@ -358,15 +358,15 @@
     },
     {
       "id": "pde-020",
-      "question": "A company's BigQuery analytics workload has unpredictable query volume — some days run thousands of queries and other days run almost none. The team wants to ensure consistent query performance during peak times without overpaying during quiet periods. Which BigQuery pricing model best fits this requirement?",
+      "question": "The number of BigQuery queries changes strongly from day to day. The capacity should grow at peak times and shrink again. What do you use?",
       "options": [
-        "Purchase a 1-year flat-rate slot commitment and assign it to a reservation to guarantee consistent performance without overpaying during off-peak hours — a flat-rate commitment charges for idle slots during low-usage periods, which means overpaying when queries are not running",
-        "Use on-demand (per-TB) pricing for all queries and rely on BigQuery autoscaling to handle peak load without overpaying for reserved slots — on-demand pricing does not allow Autoscaler-managed slot reservations, so peaks may be throttled without guaranteed capacity",
-        "Switch all queries to BigQuery BI Engine to cache results and reduce slot consumption during peak load without overpaying for unused slots — BI Engine caches query results for repeated identical queries but does not execute new or varied queries without consuming BigQuery slots",
-        "Upgrade to BigQuery Enterprise Plus edition with Autoscaler enabled to dynamically add slots during bursts without overpaying during idle periods"
+        "A fixed commitment for the highest load",
+        "A larger number of datasets",
+        "A table for each day",
+        "A reservation with autoscaling slots"
       ],
       "correct": 3,
-      "explanation": "BigQuery Enterprise Plus edition includes the Autoscaler feature, which dynamically allocates additional slots during query bursts beyond the baseline commitment and releases them when demand drops. This provides consistent performance during peaks while avoiding the cost of permanently provisioning peak capacity. A 1-year flat-rate commitment provides consistent slots but wastes money during quiet periods. On-demand pricing scales cost with bytes scanned but does not guarantee slot availability. BI Engine accelerates specific cached queries but does not manage overall slot capacity.",
+      "explanation": "Reservations with autoscaling slots adapt their capacity to the load. In addition to an optional baseline, slots are allocated when they are needed. A fixed commitment for the highest load would be paid for also on quiet days.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -376,15 +376,15 @@
     },
     {
       "id": "pde-021",
-      "question": "A machine learning team needs to share engineered features — such as user purchase history embeddings — across multiple models in production. Features must be served with low latency for online inference and must be consistent between training and serving. Which GCP service is designed for this use case?",
+      "question": "Several models use the same features. The features must be available quickly for online predictions. Which service is made for this?",
       "options": [
-        "Save feature vectors as Parquet files in Cloud Storage and mount them into Vertex AI prediction containers",
-        "Use Vertex AI Feature Store to define feature groups, ingest batch values,.",
-        "Store features in a BigQuery table and have each model query it during inference for consistency",
-        "Publish features to Pub/Sub and have each model subscribe to the feature stream during inference"
+        "Cloud Storage",
+        "Feature Store",
+        "Pub/Sub",
+        "Artifact Registry"
       ],
       "correct": 1,
-      "explanation": "Vertex AI Feature Store is designed to solve the training-serving skew problem by providing a single source of truth for features used in both model training and online serving. It stores feature values, provides low-latency online serving via the Feature Store API, and supports batch serving for training data consistency. BigQuery queries during inference add latency unsuitable for online predictions. Cloud Storage Parquet files are batch-oriented and cannot serve point lookups with millisecond latency. Pub/Sub is a messaging system, not a feature store. and serve features online via the Feature Store API",
+      "explanation": "Feature Store manages features centrally and offers online serving for predictions in real time. The feature data is kept in BigQuery. It belongs to the Agent Platform, which was formerly called Vertex AI.",
       "tags": [
         "vertex-ai",
         "gcp-pde"
@@ -395,15 +395,15 @@
     },
     {
       "id": "pde-022",
-      "question": "A Pub/Sub topic receives messages that contain a mix of `order_placed`, `order_shipped`, and `order_delivered` event types. A downstream Dataflow pipeline only needs to process `order_delivered` events and ignore the others. What is the most efficient way to filter messages before they reach Dataflow?",
+      "question": "A subscriber needs only the messages with the attribute type=delivered. How do you avoid that it receives all others?",
       "options": [
-        "Add a second Pub/Sub topic for `order_delivered` events and have the publisher write to both topics",
-        "Add a filter function inside the Dataflow pipeline to drop messages where event_type != 'order_delivered'",
-        "Use Eventarc to route only `order_delivered` events to a Cloud Function that forwards them to Dataflow",
-        "Create a Pub/Sub subscription with a server-side filter attribute expression `attributes.event_type = \"order_delivered\"`"
+        "With a second publisher",
+        "With a longer acknowledgment deadline",
+        "With an ordering key",
+        "With a filter on the subscription"
       ],
       "correct": 3,
-      "explanation": "Pub/Sub subscriptions support server-side filtering using attribute expressions. A subscription with `attributes.event_type = \"order_delivered\"` will only deliver messages matching that filter, reducing message volume delivered to Dataflow. This is more efficient than filtering inside Dataflow because non-matching messages are never delivered. Filtering in Dataflow wastes resources reading and deserializing messages only to discard them. Eventarc adds unnecessary routing complexity. Publishing to a second topic requires publisher changes and duplicates messages.",
+      "explanation": "A subscription can have a filter for the attributes of the messages. Pub/Sub automatically acknowledges the messages that do not match. The content of the message itself cannot be used in the filter.",
       "tags": [
         "pubsub",
         "gcp-pde"
@@ -413,15 +413,15 @@
     },
     {
       "id": "pde-023",
-      "question": "A data platform team has a Bigtable cluster serving read-heavy workloads for a global user base. Regions include North America and Europe. During planned maintenance on the NA cluster, reads must automatically failover to the EU cluster. What Bigtable configuration enables this?",
+      "question": "A Bigtable application should continue in a second region if the cluster in the first region fails. What do you set up?",
       "options": [
-        "Deploy two independent Bigtable instances in NA and EU and write all data to both instances from the application layer",
-        "Enable Bigtable replication by adding a second cluster in the EU region with a replication policy.",
-        "Use Cloud Spanner instead of Bigtable because only Spanner supports automatic multi-region failover",
-        "Create daily Bigtable backups and restore them to a new EU cluster when the NA cluster goes into maintenance"
+        "Two independent instances without a connection",
+        "Replication with a second cluster and multi-cluster routing",
+        "A daily backup in the same cluster",
+        "A larger disk in the first cluster"
       ],
       "correct": 1,
-      "explanation": "Bigtable supports multi-cluster replication within an instance. By adding a second cluster in the EU region and configuring the Bigtable client with a multi-cluster routing profile (route to any cluster), reads automatically fail over to the available cluster if one cluster is in maintenance. Backups require manual restore and have high RTO. Cloud Spanner is not a drop-in for Bigtable and is designed for relational workloads. Dual independent instances require application-layer writes to both, which is complex and error-prone. and configure client routing to use the closest available cluster",
+      "explanation": "Bigtable replicates the data between the clusters of an instance. With multi-cluster routing in the app profile, requests automatically go to another available cluster. With single-cluster routing, the failover must be done by hand.",
       "tags": [
         "bigtable",
         "gcp-pde"
@@ -431,15 +431,15 @@
     },
     {
       "id": "pde-024",
-      "question": "A fraud detection model deployed on Vertex AI Prediction needs to be retrained weekly with fresh transaction data. The retraining pipeline includes data validation, feature engineering, training, evaluation, and conditional deployment. Which GCP service is best suited to automate this recurring ML pipeline?",
+      "question": "The training, the evaluation and the deployment of a model should run automatically one after the other every week. Which tool is made for this?",
       "options": [
-        "Build the pipeline as a Cloud Composer DAG using Vertex AI operators to orchestrate each step",
-        "Use Cloud Scheduler to trigger individual Cloud Functions for each pipeline step sequentially",
-        "Configure a BigQuery scheduled query to run the training SQL and trigger model export automatically",
-        "Define the pipeline as a Vertex AI Pipeline using KFP (Kubeflow Pipelines) SDK with Cloud Scheduler"
+        "A bucket with versioning",
+        "A single notebook that is started by hand",
+        "A BigQuery table snapshot",
+        "ML pipelines, defined with the Kubeflow Pipelines SDK"
       ],
       "correct": 3,
-      "explanation": "Vertex AI Pipelines (built on KFP) is the recommended MLOps orchestration service on GCP. Each step (data validation, feature engineering, training, evaluation, deployment) is a pipeline component, and conditional logic controls deployment based on evaluation metrics. The pipeline is registered in Vertex AI and can be triggered on a schedule via Cloud Scheduler. Cloud Functions chained by Cloud Scheduler lack conditional branching and pipeline artifact tracking. Cloud Composer is a general workflow orchestrator — valid but less integrated with Vertex AI than Vertex AI Pipelines. BigQuery scheduled queries are for SQL transformations, not ML pipeline orchestration.",
+      "explanation": "The pipelines of the Agent Platform (formerly Vertex AI) orchestrate the steps of a machine learning workflow in a serverless way. They are defined with Kubeflow Pipelines or TFX. In a notebook, somebody would have to start each step.",
       "tags": [
         "vertex-ai",
         "gcp-pde"
@@ -449,15 +449,15 @@
     },
     {
       "id": "pde-025",
-      "question": "A BigQuery table named `events` is partitioned by `event_date` and has 3 years of data (1,000+ partitions). Most queries filter by a specific `user_id`. Analysts report that queries are still scanning the full table despite date filters. What additional optimization should be applied?",
+      "question": "A table is partitioned by date. Most queries also filter by the user ID and still read too much data. What do you add?",
       "options": [
-        "Materialize a daily aggregation view grouped by `user_id` to precompute row counts, reducing the data each query must scan within a given partition",
-        "Enable BigQuery table clustering on the `user_id` column so data blocks within each partition are sorted by user_id, enabling efficient block pruning",
-        "Create a secondary index on `user_id` in BigQuery to allow direct row lookups filtered by user_id without scanning full partition data",
-        "Migrate the table to Bigtable with a `user_id#event_date` composite row key for sub-millisecond user_id lookups on the 3-year dataset"
+        "A second table with the same data",
+        "Clustering by the user ID",
+        "A longer partition expiration",
+        "A label with the user ID"
       ],
       "correct": 1,
-      "explanation": "BigQuery clustering physically sorts data within each partition by the clustering columns. When a query filters on `user_id`, BigQuery uses block-level metadata to prune data blocks that do not contain the requested user_id, reducing bytes scanned significantly within each partition. BigQuery does not support traditional secondary indexes. Migrating to Bigtable changes the service entirely and loses SQL analytics capabilities. Materialized views precompute aggregates but do not help if analysts need row-level event data per user.",
+      "explanation": "Clustering sorts the data in storage blocks by the values of certain columns. If a query filters by such a column, BigQuery reads only the relevant blocks. Partitioning and clustering can be combined.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -467,15 +467,15 @@
     },
     {
       "id": "pde-026",
-      "question": "A company wants to understand which customer data fields in their BigQuery tables contain personally identifiable information (PII) — such as names, email addresses, and national IDs. They need an automated discovery process that scans all tables and classifies sensitive columns. Which GCP service provides this capability?",
+      "question": "You want to find out which BigQuery columns contain personal data, such as names or telephone numbers. Which service do you use?",
       "options": [
-        "Configure BigQuery INFORMATION_SCHEMA queries to scan column names in sensitive tables for patterns matching common PII field names — INFORMATION_SCHEMA exposes metadata about fields and tables but does not inspect the actual data content within sensitive fields to identify PII",
-        "Deploy a Cloud Composer DAG that runs regex-based Python scripts over exported BigQuery data to find sensitive content in tables and flag PII fields — a custom regex approach can identify patterns but requires manual maintenance of regex rules for each InfoType and does not leverage DLP's pre-built sensitive detection models",
-        "Apply Vertex AI AutoML NLP to classify each column's values in BigQuery tables and output a sensitivity label for fields containing PII — AutoML NLP classifies free-text content for custom categories but is not designed for structured PII detection in BigQuery tables across many fields",
-        "Use Cloud DLP inspection jobs with built-in InfoTypes to scan BigQuery tables and report detected sensitive fields"
+        "Cloud Armor",
+        "Cloud Trace",
+        "Cloud Scheduler",
+        "Sensitive Data Protection"
       ],
       "correct": 3,
-      "explanation": "Cloud DLP (Data Loss Prevention) has built-in InfoType detectors (PERSON_NAME, EMAIL_ADDRESS, NATIONAL_ID_NUMBER, CREDIT_CARD_NUMBER, etc.) and can run inspection jobs directly against BigQuery tables. Findings are reported per column with match count and likelihood levels. INFORMATION_SCHEMA only provides schema metadata (column names and types) — it cannot inspect actual data values. AutoML NLP is for custom text classification, not PII detection at scale. Regex scripts via Composer require custom implementation of InfoType logic that DLP already provides.",
+      "explanation": "Sensitive Data Protection helps you discover, classify and de-identify sensitive data. It uses infoTypes, for example for email addresses or telephone numbers. The Cloud DLP API is a part of this service.",
       "tags": [
         "cloud-dlp",
         "gcp-pde"
@@ -487,10 +487,10 @@
       "id": "pde-027",
       "question": "A Dataflow pipeline reads from a Pub/Sub subscription and joins each event with a slowly changing reference dataset (product catalog) that is updated once per day. The reference dataset is 500 MB. What is the most memory-efficient Beam pattern for this enrichment?",
       "options": [
-        "Reload the reference dataset from BigQuery inside a stateful DoFn on every element to ensure the Beam pipeline always uses fresh data — reading from BigQuery on every element adds high latency and cost; side inputs are the recommended Beam pattern for per-element lookups",
-        "Write all events to a temporary BigQuery table and run a scheduled SQL JOIN query against the reference Beam dataset — this approach breaks the streaming pipeline into a batch stage and introduces latency rather than enriching events inline within the Beam pipeline",
-        "Load the reference dataset as a Beam side input (as a Map) and access it inside the main event DoFn",
-        "Perform a CoGroupByKey Beam transform joining the event PCollection with a PCollection loaded from BigQuery in the same Beam pipeline — CoGroupByKey works for bounded datasets but is inefficient for enriching a high-volume streaming PCollection with a small reference set"
+        "A query to BigQuery for each element",
+        "A join in a temporary table every hour",
+        "A side input with the reference data",
+        "A second stream for the reference data"
       ],
       "correct": 2,
       "explanation": "Beam side inputs allow a bounded PCollection (the product catalog) to be materialized as an in-memory structure (e.g., a dict/Map) and made available to every worker processing the main stream. At 500 MB, it fits comfortably in worker memory. The catalog is loaded once per bundle, not per element. CoGroupByKey requires the reference data to be a streaming PCollection, which is wasteful for a static dataset. Reloading from BigQuery per element creates massive query costs. Writing to a temporary table and running SQL is a batch approach, not a streaming enrichment.",
@@ -503,15 +503,15 @@
     },
     {
       "id": "pde-028",
-      "question": "A BigQuery dataset contains a column `annual_income` with numeric salary values. Analysts need to query this data, but the raw values must not be visible — they should see bucketed ranges like '50k-100k' instead of exact figures. No data should be physically deleted or modified. Which BigQuery feature achieves this?",
+      "question": "Analysts should be able to query a table, but see only masked values in the salary column. The stored data must not change. What do you use?",
       "options": [
-        "Use Cloud DLP to run a de-identification job that replaces numeric values in the column with bucketed range tokens stored in a separate masked table",
-        "Assign a policy tag to the `annual_income` column and configure a data masking rule that applies bucketing transformation to analysts without fine-grained access",
-        "Create an authorized view that applies a CASE expression to the column to convert `annual_income` to ranges, then revoke direct table access for analysts",
-        "Apply a BigQuery row access policy that filters rows to specific income threshold ranges, hiding the exact column values from restricted users"
+        "A copy of the table without the column",
+        "Data masking with a policy tag",
+        "A row-level access policy",
+        "A partition by salary"
       ],
       "correct": 1,
-      "explanation": "BigQuery column-level security with policy tags supports data masking transformations. By creating a policy tag taxonomy and assigning a masking rule (including bucketing/range substitution) to the `annual_income` column, users without the `Fine-Grained Reader` role see masked (bucketed) values while the underlying data is unchanged. Cloud DLP de-identification physically modifies data. Row access policies filter rows, not column values. Authorized views work but require creating and maintaining separate view objects and are less integrated with BigQuery's column security framework.",
+      "explanation": "Dynamic data masking lets you selectively obscure the data of a column for certain groups, while they can still query it. It is based on policy tags for column-level access control. The stored data stays the same.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -521,15 +521,15 @@
     },
     {
       "id": "pde-029",
-      "question": "A company needs to enforce a schema contract on all messages published to a Pub/Sub topic. Publishers must use a specific Protobuf schema, and messages that do not conform should be rejected at publish time. How should they configure this?",
+      "question": "A Pub/Sub topic should accept only messages with a defined structure. What do you do?",
       "options": [
-        "Register a Protobuf schema in the Pub/Sub schema registry and attach it to the topic with ENCODING=BINARY",
-        "Deploy a Dataflow pipeline that validates each incoming Protobuf message schema and publishes valid messages to a separate topic — validating at the consumer side with Dataflow allows malformed messages to enter the topic first, whereas schema enforcement on the Pub/Sub topic rejects non-conforming Protobuf messages at publish time",
-        "Configure a dead-letter topic on the Pub/Sub subscription to capture malformed Protobuf messages after they are published — a dead-letter topic handles delivery failures after ingestion; it does not prevent non-conforming Protobuf messages from being accepted by the topic",
-        "Use a Cloud Function triggered by Pub/Sub to validate Protobuf message structure and nack non-conforming messages — a Cloud Function can reject individual messages at consumption time, but invalid Protobuf messages still enter the topic before being nacked"
+        "Assign a schema to the topic",
+        "Add a filter to the subscription",
+        "Use a longer retention",
+        "Set an ordering key"
       ],
       "correct": 0,
-      "explanation": "Pub/Sub supports schema enforcement natively via the schema registry. A Protobuf (or Avro) schema is registered and attached to a topic. Any publish request whose message payload does not conform to the schema is rejected by the Pub/Sub API before the message is stored, guaranteeing that only valid messages reach subscribers. Dataflow validation accepts all messages first, then discards bad ones — invalid messages are already stored. Cloud Function nack cannot prevent message storage in standard Pub/Sub flow. Dead-letter topics capture undeliverable messages, not schema-invalid ones.",
+      "explanation": "A schema in the Avro or Protocol Buffer format defines the fields of the messages. If a topic has a schema, Pub/Sub rejects messages that do not conform to it. A filter works only on the side of the subscription.",
       "tags": [
         "pubsub",
         "gcp-pde"
@@ -541,10 +541,10 @@
       "id": "pde-030",
       "question": "A data science team trains a TensorFlow model on Vertex AI custom training. After training, they want to track model versions, compare evaluation metrics across runs, and promote the best version to production. Which Vertex AI feature manages this workflow?",
       "options": [
-        "Use Vertex AI Experiments to log metrics per training run and Vertex AI Model Registry to version, compare, and deploy models",
-        "Upload each trained model artifact to Cloud Storage with a GCS object version tag, then manually compare evaluation metrics from TensorBoard logs",
-        "Create a BigQuery table to store evaluation metrics per training run, use Looker Studio to compare runs, and deploy the best model via Vertex AI Prediction",
-        "Tag Docker images in Artifact Registry with semantic version numbers and compare training results via Cloud Logging before deploying via Cloud Run"
+        "Experiments and Model Registry",
+        "A bucket with file names by date",
+        "A spreadsheet with the results",
+        "Tags for container images"
       ],
       "correct": 0,
       "explanation": "Vertex AI Experiments records metrics, parameters, and artifacts for each training run, enabling side-by-side comparison. Vertex AI Model Registry stores model versions with lineage, evaluation metadata, and deployment history. Together they provide a complete MLOps versioning and promotion workflow. Cloud Storage object versioning stores files but provides no metrics comparison or deployment integration. Artifact Registry Docker tags track container versions, not ML model evaluation metrics. A BigQuery metrics table is a custom solution that does not integrate with Vertex AI's deployment pipeline.",
@@ -559,10 +559,10 @@
       "id": "pde-031",
       "question": "A gaming company stores player leaderboard data in Bigtable. A single global leaderboard row key `global_leaderboard` receives 50,000 writes per second, causing severe hot spot. What is the best redesign?",
       "options": [
-        "Enable Bigtable autoscaling to add nodes and absorb the write throughput on the single leaderboard row",
-        "Move the leaderboard to Cloud Memorystore (Redis) sorted sets for in-memory high-throughput writes",
-        "Shard the leaderboard into multiple rows using a prefix.",
-        "Switch to Cloud Spanner for the leaderboard because Spanner handles high write throughput to single rows without hot spotting"
+        "Add more nodes and keep the single row",
+        "Write to the row less often",
+        "Split the row into several rows with a prefix",
+        "Use a longer row key"
       ],
       "correct": 2,
       "explanation": "Bigtable hot spots on a single row key cannot be resolved by adding nodes because all writes to a single key are routed to one tablet. The standard pattern is to shard the row into multiple keys using a prefix (shard_00 to shard_99), distributing writes across 100 tablets. At read time, all shards are fetched and merged. Cloud Spanner does not eliminate single-key hot spots either — it also routes all mutations to a single split leader for a given key range. Adding Bigtable nodes increases throughput per tablet but does not help a single-row hot spot. Redis Sorted Sets are a valid alternative for leaderboards but constitute a service migration, not a Bigtable row key fix. for example, `shard_00#global_leaderboard` through `shard_99#global_leaderboard` — and merge shards at read time",
@@ -575,15 +575,15 @@
     },
     {
       "id": "pde-032",
-      "question": "A company's Dataproc cluster runs a Spark job that reads Parquet files from Cloud Storage, joins them with Hive-managed tables, and writes results back to Cloud Storage. A second team also runs Hive queries on the same tables. Both teams need to share the same Hive metadata catalog without maintaining duplicate metadata. Which service provides a shared Hive Metastore on GCP?",
+      "question": "Several Spark clusters should use the same Hive metadata. What do you set up?",
       "options": [
-        "Use Dataproc Metastore (a managed Apache Hive Metastore service) as a shared catalog for both Dataproc clusters",
-        "Create a separate Dataproc cluster exclusively as a persistent Hive Metastore server and have both pipeline clusters connect to it as a shared catalog — running a dedicated Dataproc cluster as a Hive Metastore is operationally complex and costly compared to using the managed Dataproc Metastore service as a shared catalog",
-        "Deploy a Cloud SQL for MySQL instance and configure both Dataproc clusters to use it as their shared catalog backend — a self-managed Cloud SQL database can serve as a Hive Metastore backend but requires manual schema setup and does not provide the managed, HA, shared catalog features of Dataproc Metastore",
-        "Store Hive metadata as JSON files in Cloud Storage and have each Dataproc cluster load metadata on startup as a shared catalog — loading metadata from Cloud Storage JSON files is not a valid Hive Metastore protocol; clusters cannot discover tables or schemas via this shared catalog approach"
+        "A managed Hive metastore for both clusters",
+        "A copy of the metadata on each cluster",
+        "A text file with the table names",
+        "A Pub/Sub topic with the table names"
       ],
       "correct": 0,
-      "explanation": "Dataproc Metastore is Google's fully managed, serverless Apache Hive Metastore service. Multiple Dataproc clusters (and other services like Dataflow and Spark on Kubernetes) can be configured to use the same Dataproc Metastore endpoint, sharing table definitions, partition metadata, and schema. Cloud SQL for MySQL is the traditional DIY Metastore approach — functional but requires managing the database. A dedicated persistent Dataproc cluster as Metastore server incurs full cluster costs. JSON files in Cloud Storage are not a supported Hive Metastore backend.",
+      "explanation": "A central Hive metastore keeps the metadata about tables outside of the single clusters. In Google Cloud, Dataproc Metastore offered this as a managed service. According to its documentation, it is now deprecated, and the Lakehouse runtime catalog is the successor.",
       "tags": [
         "dataproc",
         "gcp-pde"
@@ -595,10 +595,10 @@
       "id": "pde-033",
       "question": "A retail company wants to predict customer churn using 20 features from BigQuery. The team wants an AutoML model that automatically selects the best algorithm, handles feature preprocessing, and performs hyperparameter tuning without writing ML code. Which service provides this?",
       "options": [
-        "Configure a Vertex AI custom training job that runs feature selection and hyperparameter tuning to automatically pick the best algorithm for each experiment",
-        "Train a Vertex AI AutoML Tabular model on the BigQuery dataset, letting AutoML handle feature engineering and algorithm selection automatically",
-        "Use BigQuery ML with model_type='AUTOML_CLASSIFIER' to train an AutoML model directly in BigQuery with automatic feature preprocessing",
-        "Use Vertex AI Workbench to run a TPOT (Tree-based Pipeline Optimization) AutoML library in a notebook with full control over feature engineering and algorithm search"
+        "A custom container for the training",
+        "AutoML for tabular data",
+        "A Spark job with your own algorithm",
+        "A notebook with your own code"
       ],
       "correct": 1,
       "explanation": "Vertex AI AutoML Tabular accepts a BigQuery table as input and automatically handles feature preprocessing, algorithm selection (neural architecture search, gradient boosted trees, etc.), and hyperparameter tuning to find the best model. Results include feature importance and evaluation metrics. BigQuery ML AUTOML_CLASSIFIER is a valid option that also runs AutoML from SQL, but Vertex AI AutoML provides more advanced tuning and a richer evaluation UI. Vertex AI Workbench with TPOT requires writing Python code. A hyperparameter tuning job requires a custom training script.",
@@ -611,15 +611,15 @@
     },
     {
       "id": "pde-034",
-      "question": "A company stores 10 years of financial transaction data in BigQuery. The compliance team needs to run point-in-time queries — seeing the state of the table exactly as it was 45 days ago — without maintaining manual snapshots. Which BigQuery feature enables this?",
+      "question": "A compliance team will need the exact state of a BigQuery table from 45 days ago again and again. What do you prepare?",
       "options": [
-        "Create a BigQuery table snapshot of the table at a specific past timestamp and query the snapshot",
-        "Use BigQuery table clones to maintain immutable historical copies at defined checkpoints",
-        "Use BigQuery time travel with the FOR SYSTEM_TIME AS OF clause to query historical table states up to 7 days back",
-        "Enable BigQuery streaming inserts with a deduplicated staging table and replay events up to the target date"
+        "Regular table snapshots",
+        "A materialized view",
+        "Time travel without further measures",
+        "A clustered table"
       ],
       "correct": 0,
-      "explanation": "BigQuery table snapshots capture the state of a table at a specific point in time and store it as a zero-copy snapshot (only changed data is charged). A snapshot taken at a past timestamp can be queried like a regular table, enabling point-in-time analysis. BigQuery time travel (FOR SYSTEM_TIME AS OF) only goes back 7 days by default (up to 7 days). Streaming inserts with replay would require storing change events explicitly and is a complex custom implementation. Table clones create editable copies, not immutable point-in-time views.",
+      "explanation": "A table snapshot preserves the contents of a table at a particular time and can be kept as long as you want. Time travel covers only the past seven days, so it is not sufficient for 45 days. A materialized view always shows the current data.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -631,10 +631,10 @@
       "id": "pde-035",
       "question": "A streaming Dataflow pipeline reads sensor telemetry from Pub/Sub. A downstream alert system needs to receive events only when temperature exceeds 80°C for more than 3 consecutive events from the same sensor. Which Beam feature implements this stateful pattern?",
       "options": [
-        "Use a Beam stateful DoFn with a ValueState counter per sensor key that increments on threshold breach and resets on normal",
-        "Use a fixed 1-minute window and filter windows where the max temperature exceeds 80°C with a count trigger",
-        "Configure a session window per sensor — a stateful Beam primitive — with a 10-second gap timeout to detect bursts of high readings",
-        "Apply a Combine.perKey transform that maintains a stateful rolling count of high-temperature events and emits alerts at count 3"
+        "A stateful DoFn with a counter for each sensor",
+        "A fixed window with the highest value",
+        "A session window for each sensor",
+        "A combine step without a state"
       ],
       "correct": 0,
       "explanation": "Beam stateful DoFns allow per-key state to be maintained across elements in a streaming pipeline. A ValueState counter keyed by sensor_id can track consecutive threshold breaches: increment when temperature > 80°C, reset to 0 when it falls below. When the counter reaches 3, emit an alert. This is not expressible with windowing or Combine because the 'consecutive' requirement requires element-by-element stateful tracking. Fixed windows aggregate over time, not consecutive count. Combine.perKey computes aggregates, not stateful sequential counters. Session windows detect inactivity gaps, not consecutive event conditions.",
@@ -647,15 +647,15 @@
     },
     {
       "id": "pde-036",
-      "question": "A data governance team needs to implement field-level de-identification on a BigQuery table containing patient records before sharing data with external researchers. The `ssn` field should be replaced with a format-preserving encrypted token, and the `diagnosis` field should have free-text medical terms replaced with their ICD-10 code categories. Which GCP service handles both transformations?",
+      "question": "Identification numbers in a table should be replaced by tokens before the data is analyzed. Which service offers such transformations?",
       "options": [
-        "Use Vertex AI AutoML NLP to classify medical terms and Cloud KMS to encrypt SSN fields before loading — AutoML NLP classifies text categories but is not a de-identification service; KMS encryption protects data at rest but does not perform identification-based transformation or masking",
-        "Write a Dataflow pipeline with custom UDFs that encrypt SSNs and categorize diagnoses using regex for de-identification — custom regex-based de-identification requires manual maintenance and does not apply the built-in InfoType detection that Cloud DLP's de-identification transforms provide",
-        "Apply Cloud DLP de-identification transforms.",
-        "Use BigQuery column-level security with policy tags and data masking to apply transformations to SSN and diagnosis fields — column-level security restricts access to sensitive columns but does not perform de-identification or transformation of the underlying data"
+        "Cloud Trace",
+        "Cloud NAT",
+        "Sensitive Data Protection",
+        "Cloud Scheduler"
       ],
       "correct": 2,
-      "explanation": "Cloud DLP de-identification provides purpose-built transforms for exactly these requirements. `CryptoReplaceFfxFpeConfig` applies format-preserving encryption (FPE) to SSNs, generating encrypted tokens that preserve format. `ReplaceWithInfoTypeConfig` or `ReplaceConfig` with a custom dictionary can map free-text diagnoses to standardized codes. DLP de-identification jobs can read from and write to BigQuery natively. Policy tags apply masking at query time and do not physically transform the data. Custom Dataflow UDFs require implementing cryptographic functions from scratch. AutoML NLP + Cloud KMS is fragmented and not designed for this pattern. CryptoReplaceFfxFpeConfig for SSN and ReplaceWithInfoTypeConfig or custom dictionary for diagnosis",
+      "explanation": "Sensitive Data Protection can de-identify data: values are, for example, masked, replaced or encrypted as a token. With format-preserving encryption, the token has the same length and alphabet as the original value.",
       "tags": [
         "cloud-dlp",
         "gcp-pde"
@@ -668,10 +668,10 @@
       "id": "pde-037",
       "question": "A company runs multiple Cloud Composer environments across 3 GCP projects. They want to upgrade all environments from Composer 2.x to the latest minor version with minimal DAG downtime. What is the recommended upgrade strategy?",
       "options": [
-        "Export all Airflow variables and connections, upgrade the Cloud SQL database version manually, then restart the Composer workers",
-        "Deploy new Composer 2.x environments at the target version in parallel, migrate DAGs, cut over traffic, then decommission the old environments",
-        "Delete each existing Composer environment and recreate it with the new version, then reimport all DAGs from the Cloud Storage bucket",
-        "Update the Composer environment version in-place using the `gcloud composer environments update` command,."
+        "Update only the database by hand",
+        "Stop all pipelines for a week",
+        "Delete the environment and create it again",
+        "Upgrade the environment with the gcloud tool"
       ],
       "correct": 3,
       "explanation": "Cloud Composer 2 supports in-place minor version upgrades using `gcloud composer environments update --image-version`. The upgrade applies the new Airflow image to existing workers in a rolling fashion, preserving the DAG bucket, metadata database, variables, and connections. DAGs continue to execute on the existing scheduler and workers during the upgrade. Deleting and recreating environments causes downtime and risks losing metadata. Blue-green parallel deployments are a valid zero-downtime strategy but have higher cost and complexity for minor upgrades. Manually upgrading the Cloud SQL database is not the correct approach. which upgrades the environment while keeping DAGs running",
@@ -687,10 +687,10 @@
       "id": "pde-038",
       "question": "A data engineering team uses Dataplex to organize their Cloud Storage data lake. They want to automatically discover, catalog, and apply data quality checks to all Parquet files landing in the `raw` zone. What is the correct Dataplex setup?",
       "options": [
-        "Configure Dataplex Catalog to crawl the raw storage zone bucket and apply quality checks via a custom Cloud Function triggered on new files — Dataplex Catalog discovers metadata but custom Cloud Functions are not the native way to apply zone-level data quality rules within a Dataplex lake",
-        "Write a Cloud Composer DAG that runs Great Expectations checks on all new Parquet files in the raw storage zone and sends alerts on failure — this approach adds data quality checks but does not register metadata in a Dataplex lake or enforce quality rules as part of the lake zone governance framework",
-        "Use BigQuery external tables pointing to the Dataplex-managed raw Parquet files in the storage zone and run BigQuery Data Quality rules — BigQuery external tables can query the files but do not integrate with Dataplex lake quality policies applied at the zone level",
-        "Create a Dataplex lake with a `raw` zone, attach the Cloud Storage bucket as a managed asset with auto-discovery enabled, and create Dataplex data quality tasks for the discovered Parquet tables"
+        "A nightly script that reads all files",
+        "An external table for each file",
+        "A log sink for the bucket",
+        "A lake with a raw zone and discovery"
       ],
       "correct": 3,
       "explanation": "Dataplex provides an integrated data lake management platform. Creating a Dataplex lake and raw zone, then attaching the Cloud Storage bucket as an asset with auto-discovery enabled, causes Dataplex to automatically scan new Parquet files, infer schemas, register them in the metadata catalog, and make them available for Dataplex data quality tasks. This is the native, end-to-end workflow. Data Catalog can crawl GCS but does not natively run quality checks. Cloud Composer with Great Expectations is a valid but custom solution requiring code maintenance. BigQuery external tables with scheduled queries lack auto-discovery and the unified governance UI that Dataplex provides. attach the Cloud Storage bucket as a Dataplex asset with auto-discovery enabled, and create data quality tasks for the discovered tables",
@@ -703,15 +703,15 @@
     },
     {
       "id": "pde-039",
-      "question": "A company needs to build a data pipeline that reads from a legacy Hadoop HDFS cluster on-premises, applies transformations using Apache Spark, and writes output to BigQuery. The on-premises cluster will be decommissioned in 6 months. Which approach minimizes rewriting of existing Spark code?",
+      "question": "A company has many existing Spark jobs and wants to run them in Google Cloud without managing clusters and without rewriting them. What fits best?",
       "options": [
-        "Submit existing Spark jobs to Dataproc Serverless Spark, which runs Spark natively without managing clusters",
-        "Deploy the existing Spark jobs on GKE using a custom Spark operator and write results to BigQuery via the Spark BigQuery connector — running Spark on GKE requires cluster management and Spark operator setup, adding operational overhead compared to submitting existing jobs to Dataproc Serverless",
-        "Rewrite all existing Spark jobs as Apache Beam pipelines and deploy them on Dataflow for a fully managed serverless experience — rewriting existing Spark jobs as Beam pipelines is a significant development effort; Dataproc Serverless accepts existing Spark code without rewriting",
-        "Use BigQuery external tables to query HDFS directly via a federated query without migrating existing Spark job logic — BigQuery cannot query HDFS directly; existing Spark jobs must be migrated to a GCP-native compute service"
+        "Serverless Spark (formerly Dataproc Serverless)",
+        "Dataflow with new Apache Beam code",
+        "Cloud Run functions",
+        "BigQuery with new SQL queries"
       ],
       "correct": 0,
-      "explanation": "Dataproc Serverless Spark allows existing PySpark or Scala Spark jobs to run on GCP without provisioning or managing clusters. The Spark-BigQuery connector (`spark.read`/`write.format('bigquery')`) enables direct BigQuery integration. Minimal code changes are needed — primarily updating source paths from HDFS to Cloud Storage (after migrating the input data). Rewriting as Apache Beam pipelines requires significant rework. BigQuery external tables cannot query on-premises HDFS directly. GKE with a Spark operator requires cluster management overhead.",
+      "explanation": "With serverless Spark, you submit a Spark workload, and the service provides and scales the resources. No cluster has to be created. With Dataflow or BigQuery, the jobs would have to be rewritten.",
       "tags": [
         "dataproc",
         "gcp-pde"
@@ -721,15 +721,15 @@
     },
     {
       "id": "pde-040",
-      "question": "A team maintains a Cloud Spanner database for a global inventory management system. They need to detect all rows modified in the last 10 minutes for a real-time audit log without polling the database. Which Spanner feature enables this?",
+      "question": "An application must react to inserts, updates and deletes in a Spanner table almost in real time. Which feature do you use?",
       "options": [
-        "Enable Spanner Change Streams on the target tables and consume change events via the Dataflow Spanner Change Streams connector",
-        "Query the `information_schema.SPANNER_STATISTICS` view periodically to detect rows with recent `LAST_MODIFIED` timestamps",
-        "Use Datastream to replicate Spanner CDC events to BigQuery and query the BigQuery audit table",
-        "Configure a Spanner commit timestamp column and poll for rows where `last_modified > CURRENT_TIMESTAMP() - INTERVAL 10 MINUTE`"
+        "Change streams",
+        "Interleaved tables",
+        "A secondary index",
+        "A backup schedule"
       ],
       "correct": 0,
-      "explanation": "Cloud Spanner Change Streams capture DML changes (INSERT, UPDATE, DELETE) at the partition level and expose them as a stream. The official Dataflow Spanner Change Streams connector reads this stream in real time and can route changes to BigQuery, Pub/Sub, or other sinks without polling. `information_schema.SPANNER_STATISTICS` does not provide row-level change events. Datastream does not currently support Spanner as a source (it supports MySQL and PostgreSQL). Polling a commit timestamp column requires write-side schema changes and introduces polling latency.",
+      "explanation": "A change stream watches the data changes in a Spanner database and streams them out in near real time. It can cover the whole database or only certain tables and columns. A backup only stores the state at one point in time.",
       "tags": [
         "spanner",
         "gcp-pde"
@@ -739,15 +739,15 @@
     },
     {
       "id": "pde-041",
-      "question": "A BigQuery table has 2 TB of data partitioned by `created_date`. A data engineer runs a query `SELECT * FROM events WHERE user_id = 'abc'` and is surprised to see a 2 TB bytes-processed estimate. Which combination of changes would reduce the bytes scanned to under 10 GB for this common query pattern?",
+      "question": "A query on a table with date partitions reads all the data. What is the most likely cause?",
       "options": [
-        "Migrate the table to Bigtable with `user_id` as the row key prefix to enable O(1) key lookups on the partitioned data",
-        "Enable BigQuery BI Engine on the partitioned table to cache the most queried partition in memory and serve queries without full scans",
-        "Add clustering on `user_id` to the partitioned table so BigQuery can prune blocks within each partition based on user_id",
-        "Create a BigQuery materialized view grouped by `user_id` across all partitioned data to precompute aggregates and reduce scan size"
+        "The table has only a few partitions",
+        "The dataset is in another region",
+        "The query has no filter on the date",
+        "The query runs while data is loaded"
       ],
       "correct": 2,
-      "explanation": "With a 2 TB table partitioned by date but queried without a date filter, all partitions are scanned. Adding clustering on `user_id` allows BigQuery to use block-level metadata to skip data blocks in each partition that do not contain the target user_id, dramatically reducing bytes scanned. If the query also adds a date filter, partition pruning further reduces the scan. Materialized views precompute aggregates, not individual row lookups. Migrating to Bigtable removes SQL analytics capability. BI Engine caches query results for interactive queries but does not reduce bytes processed at the storage layer.",
+      "explanation": "BigQuery skips partitions only if the query filters by the partitioning column. This process is called pruning. With a suitable filter, only the partitions that match are read, which reduces the costs.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -757,15 +757,15 @@
     },
     {
       "id": "pde-042",
-      "question": "A data engineering team needs to run a short-lived Spark job to process a daily 50 GB CSV file. They want to avoid cluster management, pay only for job duration, and reuse existing PySpark code with minimal changes. Which service best fits this requirement?",
+      "question": "A PySpark script runs once a day for a short time. You do not want to create a cluster and want to change little code. Which service do you use?",
       "options": [
-        "Submit the PySpark script to Dataproc Serverless for Spark, which allocates and releases resources per job",
-        "Deploy a persistent Dataproc cluster with autoscaling and submit the daily job via Cloud Composer",
-        "Rewrite the PySpark logic as a Dataflow pipeline with the Beam Python SDK for full serverless execution",
-        "Package the Spark job as a Docker container and run it on Cloud Run with a 3600-second timeout limit"
+        "Serverless Spark (formerly Dataproc Serverless)",
+        "A permanent cluster",
+        "Dataflow with a new pipeline",
+        "A VM with your own Spark installation"
       ],
       "correct": 0,
-      "explanation": "Dataproc Serverless for Spark runs PySpark and Scala Spark batch jobs without provisioning a cluster. Resources are allocated when the job starts and released when it finishes. Billing is per vCPU-second and per GB-second of shuffle storage. Existing PySpark code requires minimal changes (update input/output paths to Cloud Storage). Persistent Dataproc clusters incur costs even when idle. Rewriting as Dataflow requires adopting the Apache Beam SDK. Cloud Run has a 3,600-second hard timeout and is not designed for Spark workloads.",
+      "explanation": "Serverless Spark runs batch workloads without a cluster of your own. The resources are provided for the workload and released afterwards. A permanent cluster would cause costs all day.",
       "tags": [
         "dataproc",
         "gcp-pde"
@@ -775,15 +775,15 @@
     },
     {
       "id": "pde-043",
-      "question": "A company has a Pub/Sub subscription that feeds a Dataflow pipeline. During a deployment outage lasting 4 hours, the Dataflow pipeline went offline. When it came back, the team needed to reprocess all 4 hours of missed messages. Which Pub/Sub configuration ensures these messages are still available for reprocessing?",
+      "question": "A subscriber had an error and acknowledged messages without processing them. The subscription retains acknowledged messages. How do you get them again?",
       "options": [
-        "Create a separate dead-letter subscription that receives unacknowledged messages from the outage window and replay them — a dead-letter subscription handles messages that repeatedly fail delivery; it does not recover messages from an outage window that were already acknowledged or not yet published",
-        "Set the Pub/Sub message retention duration to at least 4 hours on the topic to cover the outage window — the default retention is 7 days; increasing it further does not help replay messages from an outage window unless a seek operation is used to reset the subscription position",
-        "Enable Pub/Sub message ordering keys so messages from the outage window can be replayed through the subscription in order — ordering keys ensure in-order delivery per key; they do not allow resetting a subscription's position to before the outage window to replay missed messages",
-        "Configure the Pub/Sub topic with a seek-to-timestamp operation to reset the subscription's cursor to the outage start time"
+        "With a dead-letter topic afterwards",
+        "With an ordering key",
+        "With a new filter",
+        "With a seek to a time before the error"
       ],
       "correct": 3,
-      "explanation": "Pub/Sub's seek feature allows rewinding a subscription's cursor to a past timestamp. After the pipeline recovers, an operator runs `gcloud pubsub subscriptions seek --time=<outage_start>` to reset the subscription's ack cursor, causing Pub/Sub to redeliver all messages published since that time. The prerequisite is that the topic's message retention period (default 7 days) covers the outage window — no special configuration is needed since the default already covers 4 hours. Ordering keys affect delivery order, not replay. Dead-letter topics only receive messages that exceed max delivery attempts. The default retention of 7 days already retains the 4 hours of messages.",
+      "explanation": "If the retention of acknowledged messages is enabled, a seek to a time in the past marks the messages since then as not acknowledged. They are delivered again. A dead-letter topic only receives messages that could not be delivered.",
       "tags": [
         "pubsub",
         "gcp-pde"
@@ -795,10 +795,10 @@
       "id": "pde-044",
       "question": "A retail company wants to train a product recommendation model. Training data contains user purchase histories stored in BigQuery. The team needs feature vectors for each user to be consistent across training and serving, and the features must be updated daily with new purchase data. Which architecture best solves the training-serving skew problem?",
       "options": [
-        "Use Vertex AI Feature Store: ingest daily batch features from BigQuery into feature groups,.",
-        "Train the model on BigQuery data exports and serve predictions using a Vertex AI endpoint that computes daily features at inference time — computing features at inference time adds latency and does not reuse precomputed features, negating the benefit of a feature store for daily batch ingestion",
-        "Compute features on the fly using a Dataflow streaming pipeline that enriches each prediction request with daily-computed features at serving time — streaming pipeline feature enrichment adds serving latency and is appropriate for real-time features, not precomputed daily batch features",
-        "Store feature vectors as JSON in Firestore and read them during training from a Vertex AI custom training job without a shared daily feature store — Firestore can store key-value feature data, but it lacks the versioning, statistics monitoring, and training-serving skew prevention of a dedicated daily feature store"
+        "A feature store for training and predictions",
+        "Two separate calculations of the features",
+        "A new model for each prediction",
+        "Features only in the training data"
       ],
       "correct": 0,
       "explanation": "Vertex AI Feature Store solves training-serving skew by providing a single feature registry used for both batch (training) and online (serving) access. Daily purchase features are ingested into feature groups from BigQuery, ensuring training data and online serving data come from the same computed values. Online serving provides low-latency point lookups at inference time. Querying BigQuery at inference time adds unacceptable latency for real-time serving. Firestore does not integrate natively with the Vertex AI training and serving pipeline. On-the-fly Dataflow computation is complex and introduces serving latency. then read features for training via batch serving and for inference via online serving",
@@ -814,10 +814,10 @@
       "id": "pde-045",
       "question": "A Cloud Composer DAG orchestrates a multi-step ETL pipeline. One step calls an external REST API that occasionally returns HTTP 429 (Too Many Requests). The engineer wants the DAG to automatically pause and retry that specific step after a delay without failing the entire DAG run. Which Airflow approach handles this?",
       "options": [
-        "Wrap the API call in a try/except block inside a PythonOperator and raise AirflowSkipException for specific HTTP 429 errors instead of a retry — raising SkipException marks the task as skipped rather than retrying it; the task must succeed for downstream tasks to run",
-        "Use a BranchPythonOperator that checks the API response code and routes to a TimeDeltaSensor for specific error codes before the next attempt — this approach adds a configurable delay but routes execution outside the standard Airflow retry mechanism, losing exponential backoff and retry count tracking",
-        "Configure `retries=5`, `retry_delay=timedelta(minutes=2)`, and `retry_exponential_backoff=True` on the HTTP operator for that specific task",
-        "Set on_failure_callback on the DAG to send a PagerDuty alert and re-trigger the run with a retry from the beginning — on_failure_callback is an alerting hook, not a retry mechanism; it cannot selectively retry specific tasks or apply exponential backoff for specific HTTP error codes"
+        "Skip the task when an error occurs",
+        "A branch with a waiting time",
+        "Retries with exponential backoff for this task",
+        "A message to the team and a new start by hand"
       ],
       "correct": 2,
       "explanation": "Setting `retries`, `retry_delay`, and `retry_exponential_backoff=True` on the specific task operator causes Airflow to automatically re-run the task after the delay when it fails with an exception (which the HTTP operator raises on 429). Exponential back-off increases the delay between attempts, reducing the chance of hitting the rate limit again. Other DAG tasks are not blocked. `on_failure_callback` is for alerting, not automated retry. BranchPythonOperator can reroute but requires checking responses manually and does not implement back-off natively. `AirflowSkipException` marks the task as skipped, not retried, which would skip the API call entirely.",
@@ -830,15 +830,15 @@
     },
     {
       "id": "pde-046",
-      "question": "A company wants to build a real-time analytics dashboard showing aggregated sales metrics updated every 30 seconds. The underlying data comes from a BigQuery table with 500 GB of data. Currently, each dashboard refresh runs a full aggregation query, consuming several TB of slot-seconds. Which BigQuery feature reduces the compute cost of repeated dashboard queries?",
+      "question": "A dashboard repeats similar BigQuery queries every 30 seconds. Which feature speeds this up with data in memory?",
       "options": [
-        "Use BigQuery BI Engine to cache the aggregation results in memory and serve repeated queries without re-scanning the underlying table",
-        "Export the 500 GB underlying table to Cloud Bigtable and run repeated aggregation queries using a low-latency key-value lookup — Bigtable is optimised for key-value row access, not SQL aggregation over a large underlying table; it does not support GROUP BY aggregation natively",
-        "Schedule a BigQuery materialized view refresh every 30 seconds to precompute the aggregation and serve queries without scanning the underlying table — materialized views can precompute aggregations, but a 30-second refresh still lags and incurs refresh scan cost; BI Engine serves from memory without re-scanning the underlying table",
-        "Enable BigQuery table partitioning and clustering so repeated queries scan only relevant partitions of the underlying table — partitioning and clustering reduce scan cost but do not eliminate the underlying table scan; BI Engine caches aggregation results in memory to serve them without any underlying table scan"
+        "BI Engine",
+        "An export to CSV files",
+        "A row-level access policy",
+        "A longer time travel window"
       ],
       "correct": 0,
-      "explanation": "BigQuery BI Engine is an in-memory analysis service that accelerates repeated BI and dashboard queries by caching table data and query results in fast in-memory storage. It is specifically designed for dashboarding tools (Looker, Looker Studio, Tableau) that re-run the same aggregation queries frequently. BI Engine serves cached results with sub-second latency and minimal slot consumption. Partitioning/clustering reduces scan cost but does not cache results across refreshes. Materialized views have a minimum refresh interval and are not designed for 30-second refresh cycles. Bigtable is a key-value store, not an analytics engine for SQL aggregations.",
+      "explanation": "BI Engine is a fast, in-memory analysis service that caches the data you use most frequently. The queries do not have to be changed. A longer time travel window only keeps more historical data.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -848,15 +848,15 @@
     },
     {
       "id": "pde-047",
-      "question": "A company is designing a Cloud Spanner schema for a multi-tenant SaaS application. Each tenant has millions of user records. Queries frequently filter by `tenant_id` and sort results by `created_at` descending to show recent users. Which schema design best supports this query pattern while preventing hot spots?",
+      "question": "A Spanner table contains the users of many tenants. Queries filter by the tenant and show the newest users first. Which primary key fits best?",
       "options": [
-        "Use a primary key of `(tenant_id, created_at DESC, user_id)` so rows are physically co-located by tenant and sorted by recency",
-        "Use a primary key of `(GENERATE_UUID(), tenant_id)` to randomize row distribution and add a secondary index on tenant_id",
-        "Use a primary key of `(tenant_id, user_id)` and add a commit timestamp column `created_at ALLOW_COMMIT_TIMESTAMP` for tracking",
-        "Use a primary key of `(user_id)` with a secondary index on `(tenant_id, created_at DESC)` for filtered, sorted lookups"
+        "(tenant_id, created_at DESC, user_id)",
+        "(created_at, tenant_id, user_id)",
+        "(user_id, created_at)",
+        "(created_at DESC)"
       ],
-      "correct": 2,
-      "explanation": "Using `(tenant_id, user_id)` as the primary key co-locates all rows for a tenant in the same key range, making tenant-scoped queries efficient without cross-split reads. Adding a `created_at` column with `ALLOW_COMMIT_TIMESTAMP` automatically records the server-side write timestamp, enabling time-ordered queries. Monotonically increasing `created_at DESC` in the primary key can cause write hot spots in Spanner because all new rows for a tenant land at the same split boundary. A secondary index can cover the sorted-by-recency query efficiently. UUID prefix randomizes distribution but requires a secondary index for tenant filtering.",
+      "correct": 0,
+      "explanation": "With tenant_id as the first part, the writes are spread over the tenants, and the rows of one tenant are next to each other, with the newest first. A key that starts with a time stamp directs all new rows to one server and causes a hotspot.",
       "tags": [
         "spanner",
         "gcp-pde"
@@ -868,10 +868,10 @@
       "id": "pde-048",
       "question": "A BigQuery dataset is accessed by 200 analysts across 5 business units. Each business unit should only query tables prefixed with their unit name (e.g., `finance_*` for the Finance unit). Managing individual table-level IAM permissions is too cumbersome. Which approach best scales this access control?",
       "options": [
-        "Create a separate BigQuery dataset per business unit, move tables accordingly,.",
-        "Apply BigQuery row access policies on each table with a filter on the `business_unit` column to restrict data",
-        "Use a single IAM Condition on the dataset-level binding that matches resource names containing the business unit prefix",
-        "Create authorized views for each business unit that wrap their allowed tables and grant view access per group"
+        "One dataset for each unit, with access for its group",
+        "One policy for each row in all tables",
+        "One project for each analyst",
+        "One view for each query"
       ],
       "correct": 0,
       "explanation": "The cleanest, most scalable approach is to organize tables into separate BigQuery datasets per business unit and grant each unit's IAM group `roles/bigquery.dataViewer` on their dataset. Dataset-level IAM covers all current and future tables in that dataset without per-table configuration. Authorized views require creating and maintaining wrapper views for every table. Row access policies filter rows, not table access. IAM Conditions on dataset bindings can restrict by resource name pattern, but BigQuery IAM Conditions do not support table-name substring matching at the dataset level without complex conditions. and grant dataset-level IAM roles to each unit's group",
@@ -887,10 +887,10 @@
       "id": "pde-049",
       "question": "A Dataflow streaming pipeline processes payment transactions and emits fraud alerts. The fraud detection logic requires looking up each transaction's merchant category code (MCC) from a 10 MB static lookup table stored in Cloud Storage. The lookup must be available on every worker without a network call per element. What is the correct implementation?",
       "options": [
-        "Deploy a Cloud Memorystore Redis instance and have each Dataflow worker query it for MCC lookup to support fraud detection — Redis lookup requires a network round-trip per element; side inputs keep the fraud detection reference data in worker memory for zero-latency lookups",
-        "Add the MCC CSV file to the Dataflow worker disk via a startup script and read it from the local filesystem inside the fraud detection DoFn — placing the file on worker disks at startup works for static data, but the file is not refreshed if the MCC lookup table changes and requires custom startup scripting for fraud detection workers",
-        "Read the MCC lookup table from Cloud Storage inside the process method of the DoFn, caching it after the first fraud detection read — reading from Cloud Storage inside process incurs I/O latency on cache cold start and requires manual cache invalidation; Beam side inputs handle the fraud detection reference data more cleanly",
-        "Create a Beam side input from a bounded PCollection loaded from Cloud Storage and pass it as a dict to the fraud detection DoFn"
+        "A call to an external database for each element",
+        "A file on the disk of one worker",
+        "A new download for each element",
+        "A side input that is loaded from Cloud Storage"
       ],
       "correct": 3,
       "explanation": "Beam side inputs are the idiomatic solution for enriching a streaming pipeline with a static lookup dataset. The MCC table is read once as a bounded PCollection, materialized as an AsDict side input view, and passed to the fraud detection DoFn. Each bundle on each worker loads the side input once from Dataflow's distributed cache, making it available for all elements without per-element network calls. Reading from Cloud Storage inside `process` makes a network call per element. Memorystore Redis requires a network call per element. Custom worker startup scripts are fragile and not portable.",
@@ -903,15 +903,15 @@
     },
     {
       "id": "pde-050",
-      "question": "A BigQuery project runs thousands of queries per day. The data engineering team wants to monitor daily query costs per user, identify the top 10 most expensive queries, and alert when a single query exceeds $50 in estimated cost. Which combination of GCP services achieves all three requirements?",
+      "question": "You want to know how much data the queries of each user have processed in BigQuery. Which source do you query?",
       "options": [
-        "Enable BigQuery Cost Controls (maximum bytes billed per query) to reject expensive queries before they run — Cost Controls prevent individual runaway queries but do not provide visibility into query costs per user or team needed for cost attribution reporting",
-        "Enable BigQuery Admin project billing export to Cloud Storage, load it into a spreadsheet, and pivot by team to track costs — billing export provides aggregate costs by resource but does not include per-query job metadata needed to attribute costs to specific users or identify high-cost query patterns",
-        "Use BigQuery INFORMATION_SCHEMA.JOBS_BY_PROJECT to analyze query costs per user, Cloud Monitoring custom metrics for per-query cost alerts,.",
-        "Create a Cloud Logging export sink that captures BigQuery job completion logs and query them in BigQuery to attribute costs — Cloud Logging captures job events including bytes billed, but INFORMATION_SCHEMA.JOBS_BY_PROJECT provides a richer, directly queryable view of query costs per user without a log sink"
+        "The row-level access policies",
+        "The list of datasets",
+        "The view INFORMATION_SCHEMA.JOBS",
+        "The policy tags"
       ],
       "correct": 2,
-      "explanation": "INFORMATION_SCHEMA.JOBS_BY_PROJECT provides per-job metadata including `total_bytes_billed`, `user_email`, `start_time`, and `estimated_bytes_processed`, enabling SQL-based analysis of cost per user and identification of the top 10 most expensive queries. A Cloud Monitoring custom metric derived from a BigQuery log-based metric on `total_bytes_billed` can trigger an alert when a single query exceeds the $50 threshold. Cloud Billing budgets provide project-level guardrails. Exporting to Cloud Storage and spreadsheets lacks alerting. Log Analytics is viable but less direct than INFORMATION_SCHEMA. Cost Controls reject queries over a byte limit but do not provide cost visibility. and Cloud Billing budgets for project-level spend",
+      "explanation": "The view INFORMATION_SCHEMA.JOBS contains metadata about the jobs, for example the user, the time and the bytes that were billed. With SQL, you can add up the values for each user.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -924,10 +924,10 @@
       "id": "pde-051",
       "question": "A machine learning team stores 1,000 feature vectors per user in Bigtable for real-time model inference. Each vector is a float array of 128 dimensions. Reads must complete in under 5 ms. The team is experiencing slow reads during peak hours. What is the most direct fix?",
       "options": [
-        "Increase Bigtable cluster node count to add throughput and reduce read latency during peak traffic",
-        "Compress feature vectors using gzip before storing them in Bigtable to reduce storage and read latency during peak inference — compression reduces storage size but adds CPU decompression overhead at read time; it does not increase Bigtable's throughput during peak load",
-        "Move feature vectors to Firestore, which is optimised for document-oriented low-latency reads at peak request rates — Firestore supports document reads with low latency, but its throughput during peak load is lower than Bigtable's, which is purpose-built for high-throughput key-value access",
-        "Add a second Bigtable cluster in a different zone to distribute reads during peak load across two clusters — a multi-cluster Bigtable setup distributes reads across zones but is more complex; increasing the node count in the existing cluster is the simpler first step to add throughput during peak periods"
+        "Add nodes to the cluster",
+        "Compress each value",
+        "Store the data in files",
+        "Use one row for all users"
       ],
       "correct": 0,
       "explanation": "Bigtable read latency during peak traffic typically indicates CPU or I/O saturation on the existing nodes. Adding cluster nodes distributes tablet serving across more nodes, reducing CPU load and I/O per node, directly improving read latency. Gzip compression adds decompression CPU overhead that can worsen latency for sub-5ms requirements. Adding a second cluster adds capacity but is a larger change — horizontal scaling within one cluster is simpler and immediate. Firestore is not optimized for high-dimensional vector lookups and has different latency characteristics.",
@@ -942,10 +942,10 @@
       "id": "pde-052",
       "question": "A data team is building a Vertex AI ML pipeline that trains a model on Vertex AI Training, evaluates it, and conditionally deploys it to a Vertex AI Endpoint only if the evaluation AUC exceeds 0.85. Which Vertex AI Pipelines component pattern implements the conditional deployment?",
       "options": [
-        "Configure a Cloud Composer DAG with a BranchPythonOperator to evaluate the AUC metric and trigger the Vertex AI deployment pipeline conditionally — Cloud Composer orchestrates workflows externally but cannot conditionally branch within a KFP pipeline component; the evaluation and branching must be defined inside the KFP pipeline itself",
-        "Write a custom Python script that calls the Vertex AI REST API to check AUC and conditionally trigger the deployment pipeline — a custom script can implement the evaluation logic but does not define the conditional branch as a native pipeline component within the KFP pipeline SDK",
-        "Use the `dsl.Condition` control flow component in the KFP SDK pipeline definition to branch on the evaluation component's AUC output",
-        "Set the Vertex AI training job's early stopping parameter to halt training and skip the deployment pipeline component — early stopping terminates training when improvement plateaus; it does not evaluate a threshold metric to conditionally branch the deployment step in the pipeline"
+        "A second pipeline that is started by hand",
+        "A script outside of the pipeline",
+        "A condition in the pipeline definition",
+        "A shorter training time"
       ],
       "correct": 2,
       "explanation": "Vertex AI Pipelines is built on KFP (Kubeflow Pipelines). The `dsl.Condition` construct in KFP allows conditional branching based on output parameters from upstream components. The evaluation component outputs the AUC as a parameter, and `with dsl.Condition(auc > 0.85)` wraps the deployment component, executing it only when the condition is true. This is the native, declarative way to implement conditional deployment within a Vertex AI Pipeline. Custom scripts and Composer DAGs are valid but external to the pipeline graph, reducing observability. Early stopping controls training duration, not post-evaluation deployment.",
@@ -958,15 +958,15 @@
     },
     {
       "id": "pde-053",
-      "question": "A company uses Pub/Sub to deliver payment events to multiple consumers. One consumer is a compliance audit service that must receive every message exactly once, with no duplicates even during retries. Which Pub/Sub feature provides exactly-once delivery semantics?",
+      "question": "A service must not receive a Pub/Sub message again after it has acknowledged it successfully. What do you turn on?",
       "options": [
-        "Set ackDeadlineSeconds to 600 seconds on the subscription to give the consumer enough time to process each message and avoid duplicate delivery once — extending the ack deadline reduces redelivery during slow processing but does not guarantee exactly-once delivery if the consumer crashes before acknowledging",
-        "Use Pub/Sub exactly-once delivery by enabling it on the subscription,.",
-        "Deploy a Dataflow pipeline with a BigQuery sink that uses INSERT IGNORE to deduplicate events on delivery — INSERT IGNORE requires idempotent deduplication at the sink side and does not provide Pub/Sub exactly-once delivery guarantees at the subscription level",
-        "Enable message ordering keys on the Pub/Sub topic so messages are delivered in order and not redelivered once processed — ordering keys guarantee in-order delivery per key but do not provide exactly-once delivery semantics; messages may still be redelivered if the ack deadline expires"
+        "A filter for the subscription",
+        "Exactly-once delivery",
+        "A schema for the topic",
+        "An ordering key for the topic"
       ],
       "correct": 1,
-      "explanation": "Pub/Sub exactly-once delivery (enabled per subscription) guarantees that a message is delivered to the subscriber at most once after it is successfully acknowledged. The service tracks ack IDs and prevents re-delivery of acknowledged messages. It also includes publisher-side deduplication for messages published with the same message ID within a deduplication window. Extending ackDeadlineSeconds reduces retries due to slow processing but does not prevent duplicate delivery. Ordering keys ensure order but not exactly-once semantics — re-delivery can still occur if ack times out. Dataflow deduplication works at the sink but still processes duplicates upstream. which prevents re-delivery of acked messages and detects duplicate publishes",
+      "explanation": "With exactly-once delivery, no redelivery occurs after a message was successfully acknowledged. It is available for pull subscriptions. Without it, Pub/Sub delivers messages at least once, so duplicates are possible.",
       "tags": [
         "pubsub",
         "gcp-pde"
@@ -977,15 +977,15 @@
     },
     {
       "id": "pde-054",
-      "question": "A company stores 50 TB of Parquet files in Cloud Storage. They want data analysts to query these files using SQL without loading them into BigQuery or converting the format. Queries should support joins with BigQuery native tables. Which BigQuery feature enables this?",
+      "question": "Analysts want to query Parquet files in Cloud Storage with SQL, without loading them into BigQuery. What do you create?",
       "options": [
-        "Create BigQuery external tables pointing to the Cloud Storage Parquet files and join them with native tables in standard SQL",
-        "Use BigQuery Omni to federate SQL queries from Azure or AWS BigQuery deployments against the Parquet files stored in Cloud Storage",
-        "Deploy Dataproc with Hive external tables on the Parquet files and expose them to analysts through a BigQuery federated SQL connection",
-        "Use Storage Transfer Service to copy Parquet files into native BigQuery tables and run standard SQL joins against the loaded data"
+        "An external table",
+        "A table snapshot",
+        "A materialized view of an empty table",
+        "A Pub/Sub subscription"
       ],
       "correct": 0,
-      "explanation": "BigQuery external tables (federated queries) allow querying files in Cloud Storage (Parquet, CSV, Avro, ORC, JSON) using standard SQL without loading or converting the data. External tables can be joined with native BigQuery tables in the same query. There is no data movement required. Storage Transfer Service copies data, which is the opposite of the requirement. Dataproc with Hive requires a separate cluster and does not integrate with BigQuery SQL natively. BigQuery Omni extends BigQuery to AWS/Azure, not to GCS files that are already in Google Cloud.",
+      "explanation": "An external table refers to data outside of BigQuery, here to files in Cloud Storage. Supported formats include CSV, JSON, Avro, ORC and Parquet. The table can be joined with others in a query.",
       "tags": [
         "bigquery",
         "gcp-pde"
@@ -997,10 +997,10 @@
       "id": "pde-055",
       "question": "A data engineer needs to build a pipeline that reads raw user events from Cloud Storage, applies cleaning transformations (null removal, type casting, deduplication), and loads the results into BigQuery on a daily schedule. The pipeline should run without managing servers and support Python. Which combination is most appropriate?",
       "options": [
-        "Use a Cloud Composer DAG to trigger a Dataproc Serverless PySpark job for cleaning and a BigQuery Data Transfer for loading — PySpark uses a Python-compatible API but is not a native Apache Beam Python pipeline; splitting the workflow across two services adds orchestration complexity",
-        "Write an Apache Beam Python pipeline and deploy it on Cloud Dataflow using a Dataflow Flex Template, triggered by Cloud Scheduler",
-        "Schedule a BigQuery Data Transfer Service job to load raw files and apply Python transformation logic via a SQL pipeline — BigQuery Data Transfer Service does not execute arbitrary Python transformation logic; it is designed for scheduled data imports, not custom Python pipeline code",
-        "Use Cloud Functions to read each file from Cloud Storage, transform in-memory with a Python script, and stream records into BigQuery — Cloud Functions have memory and execution time limits that make them unsuitable for processing large files in a distributed Python pipeline"
+        "A VM with a script",
+        "An Apache Beam pipeline in Dataflow",
+        "A transfer of the files only",
+        "A single function for all files"
       ],
       "correct": 1,
       "explanation": "A Cloud Dataflow Flex Template packages the Apache Beam pipeline as a Docker container, enabling serverless execution triggered on a schedule via Cloud Scheduler or Cloud Composer. Beam Python SDK supports null removal, type casting, and deduplication natively. Dataflow handles scaling, retries, and resource management automatically. Dataproc Serverless PySpark via Composer is also valid but adds orchestration complexity. Cloud Functions have limited memory (8 GB max) and execution time unsuitable for large file processing. BigQuery DTS + SQL transformations cannot express complex deduplication logic that requires row comparison.",
@@ -1013,15 +1013,15 @@
     },
     {
       "id": "pde-056",
-      "question": "A company is migrating a MySQL database with 5 TB of data to Cloud SQL. The migration must be online (zero downtime) with minimal impact to the production MySQL server. After cutover, the Cloud SQL instance should be in sync with the final transactions. Which migration tool supports this pattern?",
+      "question": "A large MySQL database should move to Cloud SQL with a very short interruption. Which service supports continuous replication until the switch?",
       "options": [
-        "Use Database Migration Service (DMS) with continuous replication to sync changes from MySQL to Cloud SQL until cutover",
-        "Configure Cloud SQL External Server Replication to make Cloud SQL a replica of the on-premises MySQL database and sync changes to BigQuery — External Server Replication replicates to Cloud SQL but does not sync changes directly to BigQuery; a separate migration step to BigQuery is still required",
-        "Use mysqldump to export the entire database, copy to Cloud Storage, then import into Cloud SQL — mysqldump creates a full snapshot without continuous sync or ongoing replication; a separate cutover step would still require downtime to apply changes accumulated since the export",
-        "Deploy Datastream from the on-premises MySQL source to Cloud SQL using binlog-based CDC for near-real-time migration sync — Datastream targets BigQuery, Cloud Storage, or Cloud Spanner as destinations; it does not natively stream binlog-based CDC changes from MySQL directly into Cloud SQL"
+        "Database Migration Service",
+        "Storage Transfer Service",
+        "Cloud Scheduler",
+        "Cloud Data Fusion"
       ],
       "correct": 0,
-      "explanation": "Database Migration Service (DMS) performs an initial full dump migration followed by continuous CDC (change data capture) using MySQL binlog replication. During the replication phase, the source production server continues serving traffic while DMS keeps Cloud SQL in near-real-time sync. At cutover, the application is pointed to Cloud SQL. This achieves minimal downtime and minimizes impact on the source server. mysqldump requires a maintenance window for cutover. Datastream can replicate to BigQuery but is not designed to write to Cloud SQL. External Server Replication (Cloud SQL as a read replica of an external MySQL) is similar to DMS but DMS provides a managed UI, monitoring, and promotion workflow.",
+      "explanation": "Database Migration Service manages the initial snapshot and the ongoing replication. When the destination is up to date, it is promoted to the primary database. The application is then connected to it.",
       "tags": [
         "cloud-storage",
         "gcp-pde"
@@ -1033,10 +1033,10 @@
       "id": "pde-057",
       "question": "A data science team at a pharmaceutical company needs to train a model on clinical trial data stored in BigQuery. Due to HIPAA requirements, patient identifiers (name, SSN, date of birth) must be removed before the data is used for training. They want an automated pipeline to de-identify the data at ingestion time. Which GCP service combination is most appropriate?",
       "options": [
-        "Configure BigQuery row-level security policies to filter out rows containing patient identifiers before training queries run",
-        "Apply BigQuery column-level policy tags to restrict query-time visibility of patient identifier columns for non-privileged users",
-        "Use Vertex AI Data Labeling to annotate and remove patient identifier fields before sending data to the training job",
-        "Run Cloud DLP de-identification jobs on the BigQuery source table."
+        "Row-level policies for the patients",
+        "Masking only in the reports",
+        "Labels for the sensitive columns",
+        "De-identification before the training"
       ],
       "correct": 3,
       "explanation": "Cloud DLP supports BigQuery as both a source and destination for de-identification jobs. De-identification transforms — such as CryptoHashConfig (pseudonymization) or CharacterMaskConfig (masking) — are applied to specified patient identifier fields (name, SSN, date of birth), and the cleaned output is written to a separate BigQuery dataset safe for training. This creates an automated, auditable de-identification pipeline. Policy tags restrict visibility but do not remove PHI from the data. Data Labeling is for annotation of training data (images, text), not PHI removal. Row-level security policies filter rows but do not anonymize column values. applying pseudonymization or masking transforms to patient identifiers, and write results to a separate training dataset",
@@ -1049,15 +1049,15 @@
     },
     {
       "id": "pde-058",
-      "question": "A data team uses Dataplex to manage a multi-zone data lake. They need to ensure that all tables in the `curated` zone have a business owner tag and a data classification tag filled in. The governance team wants automated notifications when new tables are missing these required tags. Which Dataplex feature supports this?",
+      "question": "A scan checks regularly whether tables contain the required information. The team wants a message when a check fails. What do you set up?",
       "options": [
-        "Set up a Cloud Monitoring alert on the Dataplex data quality scan results metric to trigger when tag completeness drops below 100%",
-        "Use Dataplex data quality tasks with custom SQL rules that check for the presence of required Data Catalog tag values on each table",
-        "Create Dataplex data discovery scans with metadata quality rules that flag tables missing required tag templates in the Dataplex console",
-        "Configure a Cloud Asset Inventory feed to detect new BigQuery table assets and trigger a Cloud Function to check for required tags"
+        "An alert on the results of the scans",
+        "A new table for each scan",
+        "A manual check once a year",
+        "A larger dataset"
       ],
       "correct": 0,
-      "explanation": "Dataplex data quality tasks can include metadata completeness rules that verify required tag template fields are populated on each table asset. When scans run, quality results are surfaced in the Dataplex console. Pairing this with a Cloud Monitoring alert on the quality scan result metrics (e.g., rules_passed ratio) triggers automated notifications when completeness drops — for example, when new tables without the required owner or classification tags appear. Cloud Asset Inventory feeds can detect new resources but require custom Cloud Function logic to check tag values. Standard Dataplex data quality tasks focus on column-level rules, not tag template completeness natively.",
+      "explanation": "The results of data quality scans can be used for alerts, so the team is informed when a rule fails. A manual check once a year would find problems much too late.",
       "tags": [
         "dataplex",
         "gcp-pde"
@@ -1069,10 +1069,10 @@
       "id": "pde-059",
       "question": "A company runs a Cloud Composer pipeline that ingests data from 50 different source systems every hour. Each source system has its own ingest task. Some tasks take much longer than others, and slow tasks block the Airflow scheduler from starting new runs. What Airflow configuration best prevents slow tasks from starving other tasks?",
       "options": [
-        "Split the monolithic DAG into 50 separate DAGs (one per source system) so each runs independently on its own schedule",
-        "Configure Airflow pools with a dedicated slot budget per source system and assign each task to its source pool",
-        "Set `max_active_tasks` on the DAG to 50 to allow all source system tasks to run in parallel simultaneously",
-        "Enable Airflow task concurrency limits at the task level using `task_concurrency` to prevent any single task from consuming all workers"
+        "One pipeline for all tasks without limits",
+        "Pools with a limited number of slots",
+        "No limit for parallel tasks",
+        "One worker for all systems"
       ],
       "correct": 1,
       "explanation": "Airflow pools divide the worker slot pool into named buckets with configurable sizes. Creating a pool per source system (e.g., 2 slots each) ensures that slow tasks in one source system can only consume their pool's slots, preventing them from starving other systems. Other pools remain available. Splitting into 50 DAGs improves isolation but adds operational overhead and does not directly address worker starvation within shared infrastructure. `max_active_tasks` limits concurrent tasks for the whole DAG but does not prevent one slow source from consuming all available slots. `task_concurrency` limits concurrent instances of a single task definition, not cross-source interference.",
@@ -1085,15 +1085,15 @@
     },
     {
       "id": "pde-060",
-      "question": "A company wants to enable data analysts to query Bigtable data using SQL from BigQuery without copying the data. The Bigtable table stores time-series sensor readings with row keys in the format `sensor_id#timestamp`. Which BigQuery feature enables this?",
+      "question": "Data in Bigtable should be analyzed with SQL in BigQuery, without a copy. What do you create?",
       "options": [
-        "Configure Datastream to replicate Bigtable table changes to BigQuery in real time for SQL-based analytics — Datastream replicates from MySQL, PostgreSQL, and Oracle sources; it does not support Bigtable as a source for replicating table data to BigQuery",
-        "Use Dataflow to periodically export Bigtable data to Cloud Storage as Avro files and create a BigQuery external table — this approach adds an intermediate export step and Cloud Storage dependency; a direct BigQuery external table over Bigtable via the native connector is simpler",
-        "Use the BigQuery Storage API to read Bigtable data directly using the Bigtable-to-BigQuery connector without creating a table — the BigQuery Storage API reads from BigQuery storage; it does not read from Bigtable directly without first defining an external table connector",
-        "Create a BigQuery external table using the Bigtable data source connector,."
+        "A nightly export to CSV",
+        "A stream to Pub/Sub",
+        "A backup of the Bigtable table",
+        "An external table for Bigtable"
       ],
       "correct": 3,
-      "explanation": "BigQuery supports Bigtable as an external data source via federated queries. By creating a BigQuery external table pointing to the Bigtable instance and table, analysts can query Bigtable data using SQL without copying it. The connector translates SQL filter predicates into Bigtable row key range scans and prefix filters. This is useful for joining Bigtable sensor data with BigQuery reference tables. Dataflow export to Cloud Storage + external tables adds latency and requires intermediate storage. Datastream does not support Bigtable as a source. The BigQuery Storage API is for reading BigQuery-native tables at speed, not for querying Bigtable. which federates SQL queries against Bigtable row key ranges",
+      "explanation": "A permanent external table in BigQuery lets you query data in Bigtable with GoogleSQL, without loading it first. You can combine it with other BigQuery data.",
       "tags": [
         "bigtable",
         "bigquery",
