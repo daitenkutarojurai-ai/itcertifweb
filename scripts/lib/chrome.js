@@ -53,15 +53,16 @@ ${links}
   </header>`;
 }
 
-function footer() {
+/** `extra` is HTML put above the links; such a footer is marked data-custom so sync-header.js leaves it. */
+function footer({ extra = '' } = {}) {
   const cols = FOOTER_LINKS.map(([title, links]) => `      <div class="cq-footer-col">
         <p class="cq-footer-title">${title}</p>
         <ul>
 ${links.map(([href, label]) => `          <li><a href="${href}"${href.startsWith('http') ? ' target="_blank" rel="noopener" data-hide-in-app' : ''}>${label}</a></li>`).join('\n')}
         </ul>
       </div>`).join('\n');
-  return `  <footer class="web-footer" id="cq-footer">
-    <nav class="cq-footer-cols" aria-label="Footer">
+  return `  <footer class="web-footer" id="cq-footer"${extra ? ' data-custom' : ''}>
+${extra}    <nav class="cq-footer-cols" aria-label="Footer">
 ${cols}
     </nav>
     <p class="cq-footer-note">CertQuests is independent. It is not affiliated with or endorsed by the exam vendors. Exam names and codes belong to their owners.</p>
@@ -87,7 +88,7 @@ const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** A complete light page that loads only site.css. `main` is the inner HTML of <main>. */
-function page({ urlPath, title, description, index = true, main, ld = [], scripts = '', head = '' }) {
+function page({ urlPath, title, description, index = true, main, ld = [], scripts = '', head = '', foot = footer() }) {
   const url = `https://certquests.com${urlPath}`;
   return `<!DOCTYPE html>
 <html lang="en" class="cq-light">
@@ -118,7 +119,7 @@ ${header(urlPath)}
 ${main}
   </main>
 
-${footer()}
+${foot}
 
 ${scripts}${ACCOUNT_SCRIPTS}
 </body>

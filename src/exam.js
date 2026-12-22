@@ -104,6 +104,8 @@
     form.hidden = false;
     input.addEventListener('input', run);
     form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+    var asked = new URLSearchParams(location.search).get('q');
+    if (asked && !input.value) input.value = asked;
     if (input.value) run();
   }
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * scripts/gen-exam-pages.js — writes every page about exams from data:
+ *   index.html                  the homepage (scripts/lib/home-page.js)
  *   exams/<slug>/index.html     one page per exam with real questions (data/exams.json, exam_page: true)
  *   exams/index.html            redirect stub to /certifications/
  *   exam-changes/index.html     every exam whose status was checked, on one timeline
@@ -16,12 +17,13 @@
  *   node scripts/gen-exam-pages.js --data=x.json --out=dir   use other data, write elsewhere
  *   node scripts/gen-exam-pages.js --check               write nothing, exit 1 if a file would change
  *
- * Other scripts can require() this file: renderRail() is also meant for the homepage.
+ * Other scripts can require() this file for its helpers.
  */
 const fs = require('fs');
 const path = require('path');
 const { VERSION, page, redirectStub, esc } = require('./lib/chrome.js');
 const R = require('./lib/exam-rules.js');
+const { homePage } = require('./lib/home-page.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -77,7 +79,7 @@ function loadModel(opts = {}) {
     pack.exam = e;
     return e;
   });
-  return { data, today, packs, vendors, byPack, exams, bySlug: new Map(data.exams.map((e) => [e.slug, e])) };
+  return { data, index, today, packs, vendors, byPack, exams, bySlug: new Map(data.exams.map((e) => [e.slug, e])) };
 }
 
 const title = (rec) => {
@@ -134,8 +136,8 @@ function dateText(rec, status, today) {
 }
 
 function railRow(rec, status, m, ax, o) {
-  const name = codes(title(rec));
-  const href = o.link === false ? null : rec.exam_page ? `/exams/${rec.slug}/` : null;
+  const name = codes((o.names && o.names.get(rec.slug)) || title(rec));
+  const href = o.link === false ? null : rec.exam_page ? `/exams/${rec.slug}/` : o.linkRetired ? `/exam-changes/#x-${rec.slug}` : null;
   const next = nextVersion(rec);
   const cur = esc(label(rec.version) || rec.code || '');
   const s = rec.starts_on ? ax.pos(rec.starts_on) : 0;
@@ -163,7 +165,7 @@ function railRow(rec, status, m, ax, o) {
     rec.replaced_by ? `Replaced by ${replacement(rec.replaced_by, m)}.` : '',
     src.url ? `<a href="${esc(src.url)}" rel="noopener">${src.official ? 'Vendor source' : 'Source (not the vendor)'}</a>${src.checked_on ? `, checked ${time(src.checked_on)}` : ''}` : 'No source recorded',
   ].filter(Boolean).join(' ')}</p>` : '';
-  return `      <li class="vr-row"${rec.last_day && status !== 'retired' ? ` data-last-day="${rec.last_day}"` : ''} data-find="${esc([title(rec), rec.code, rec.vendor, rec.pack_id, rec.slug].filter(Boolean).join(' ').toLowerCase())}">
+  return `      <li class="vr-row"${o.detail ? ` id="x-${rec.slug}"` : ''}${rec.last_day && status !== 'retired' ? ` data-last-day="${rec.last_day}"` : ''} data-find="${esc([title(rec), rec.code, rec.vendor, rec.pack_id, rec.slug].filter(Boolean).join(' ').toLowerCase())}">
         <p class="vr-name">${href ? `<a href="${href}">${name}</a>` : name} <span class="st st-${status}">${STATUS[status]}</span></p>
         <div class="vr-track${early ? ' vr-both' : ''}" aria-hidden="true">${bars.join('')}<span class="vr-now"></span></div>
         <p class="vr-dates">${dateText(rec, status, m.today)}</p>${detail}
@@ -173,7 +175,9 @@ function railRow(rec, status, m, ax, o) {
 /**
  * The version rail. `recs` are records of data/exams.json. Static HTML draws the line at the
  * check date; src/exam.js moves it to the visitor's date.
- * Options: detail (source and replacement under each row), link (false = names are plain text).
+ * Options: detail (source and replacement under each row, and an id to link to), link (false = names
+ * are plain text), names (Map of slug to short name), linkRetired (rows without an exam page link to
+ * their row on /exam-changes/).
  */
 function renderRail(recs, m, o = {}) {
   const ax = axis(m.today);
@@ -187,13 +191,13 @@ ${rows}
 }
 
 /* ── Questions ───────────────────────────────────────────────────────── */
-function questionBlock(s, n) {
+function questionBlock(s, n, o = {}) {
   const { q } = s;
   const right = R.correctSet(q);
   const L = (i) => String.fromCharCode(65 + i);
   const host = new URL(s.source_url).hostname.replace(/^www\./, '');
   return `      <article class="q" id="q-${esc(q.id)}" data-correct="${right.join(',')}">
-        <h3 class="q-n">Question ${n}</h3>
+        <h3 class="q-n">${o.heading || `Question ${n}`}</h3>
         <p class="q-text">${rich(q.question)}</p>${right.length > 1 ? `\n        <p class="q-pick">Choose ${right.length}.</p>` : ''}
         <ol class="q-opts">
 ${q.options.map((o, i) => `          <li class="q-opt"><span class="q-b">${L(i)}</span><span class="q-t">${rich(o)}</span></li>`).join('\n')}
@@ -476,6 +480,7 @@ ${urls.map(([u, d]) => `  <url><loc>https://certquests.com${u}</loc><lastmod>${d
 function build(opts = {}) {
   const m = loadModel(opts);
   const files = {
+    'index.html': homePage(m, { renderRail, questionBlock, codes, num, title, practiceUrl, printable: R.printable }, m.index, fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')),
     'exams/index.html': redirectStub('/certifications/', 'All exams'),
     'exam-changes/index.html': changesPage(m),
     'certifications/index.html': hubPage(m),
