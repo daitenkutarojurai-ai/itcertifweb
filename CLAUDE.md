@@ -20,6 +20,18 @@ per-user data) — everything else is shipped as static assets.
   exam is live on a vendor page, the bank has 40+ questions, 20+ static questions each have an
   official source and a date, and none of them gives its answer away. Otherwise it is noindex
   and stays out of the sitemap.
+- **Removed and merged pages:** `data/redirects.json` lists every old address and its target;
+  `npm run gen-redirects` writes the stub pages (meta refresh, canonical, one link). Never delete a
+  published page without a line there, never link to a stub, never point a stub at a stub.
+- **Sitemap:** `npm run gen-sitemap` rebuilds `sitemap.xml` from the pages: no stub, no noindex
+  page, no `/exams/` address. Run it last, after any page is added, removed or set to noindex.
+- **Careers and compare:** text in `data/careers.json`, `data/careers-interview.json` and
+  `data/comparisons/*.json`; `npm run gen-careers` and `npm run gen-compare` write the pages and
+  take status and dates from `data/exams.json`. No salary, pass rate or market figure without a
+  linked source.
+- **Stories (`/news/`):** outages told from the company's own report, and tips. No exam guides:
+  exam facts live on `/exams/`. Only indexed stories are in `data/news.json`; the hub comes from
+  `npm run gen-news-index`. Older articles that nobody has checked again are noindex with a notice.
 - **Look:** `src/styles/site.css`. `<html class="cq-light">` for reading pages (new pages load
   only this file), `<html class="cq-dark">` for the quiz, path, profile and other practice
   pages. Colours are the `--cq-*` tokens. No gradients, glows, shadows, emoji icons or vendor
@@ -34,7 +46,7 @@ per-user data) — everything else is shipped as static assets.
 >
 > This repo IS the **web product** — desktop browser and responsive mobile
 > browser. Every surface lives at a URL: marketing pages, content templates
-> (courses, careers, salaries, comparators, fail-analysis, etc.), the quiz
+> (exams, courses, careers, comparators, stories), the quiz
 > runtime (`train.html`), the learning-path map (`path.html`), the player
 > profile (`profile.html`), Supabase-backed accounts, the gamification layer
 > (avatar / hearts / cosmetics / daily / mascot / HUD) — all of it runs in a
@@ -76,12 +88,11 @@ train.html                Quiz runtime. ?pack=<id> alone starts the quick quiz (
 reset-password.html       Supabase recovery callback page.
 404.html, contact.html, privacy-policy.html, stats.html (deprecated redirect)
 
-careers/, news/, courses/, certifications/, cheatsheets/, compare/, salaire/,
-career-path/, study-planner/, infracost/, leaderboard/, reality-check/,
-devstack/, prompt-dungeon/, tool-radar/, failbase/, fail-analysis/,
-learning/, tools/, skills/
-                          Content + tools surfaces. All SEO-oriented, most
-                          produced by template scripts in `scripts/gen-*.js`.
+exams/, exam-changes/, certifications/, careers/, compare/, news/, learning/,
+cheatsheets/, study-planner/, career-quiz/, leaderboard/
+                          Content + tools, most produced by `scripts/gen-*.js`.
+Every other folder with an index.html (old salary, tool and story sections)
+                          Redirect stubs only, written from data/redirects.json.
 
 data/free/<pack>.json     Question banks (~47 certs after CISSP expansion).
 data/paths/<pack>.json    Auto-generated path definitions (40 paths).
@@ -90,10 +101,11 @@ data/paths/_skipped.json  Structured report: WHY each pack was skipped.
 data/cosmetics.json       Hat catalog (13 hats — chapter rewards + level gates).
 data/concept-library.json Hand-authored teaching primers keyed by tag
                           (45 entries — covers ~87% of concept nodes).
-data/index.json, data/courses.json, data/salary/*, data/comparisons/*,
-data/career-paths/*, data/devstack/*, data/failbase/*, data/fail-analysis/*,
-data/infracost/*, data/prompts/*, data/reality-check/*, data/tool-radar/*
+data/index.json, data/exams.json, data/courses.json, data/comparisons/*,
+data/careers.json, data/careers-interview.json, data/news.json, data/redirects.json
                           Content datasets driving the generated surfaces.
+data/labs/*, data/jobs/*, data/interview/*
+                          Kept for the practice code; their old pages are stubs now.
 
 src/
   cq-core.js              BUNDLED — built from the modules below; loaded once
@@ -172,21 +184,20 @@ scripts/
   audit-content.js        Wiring audit; --strict also checks sitemaps, links, exam pages.
   lib/                    chrome.js (header, footer, version), exam-rules.js, strict-audit.js.
   cert-pack-ctas.js       Only runs gen-exam-pages.js now.
-  gen-salary-pages.js     Phase 6.1 — salary pages.
-  gen-compare-pages.js    Phase 6.2 — comparator pages.
-  gen-failanalysis-pages.js Phase 6.3 — fail-analysis pages.
-  gen-career-manifest.js  Phase 6.5 — career-path index.
-  gen-reality-check-pages.js Phase 6.8 — reality-check pages.
-  gen-devstack-pages.js   Phase 6.9 — devstack pages.
-  gen-prompt-pages.js     Phase 6.10 — prompt-dungeon pages.
-  gen-toolradar-pages.js  Phase 6.11 — tool-radar pages.
-  gen-failbase-pages.js   Phase 6.12 — failbase pages.
+  gen-compare-pages.js    /compare/ pages.
+  gen-career-pages.js     /careers/ hub, roadmaps, interview pages.
+  gen-news-index.js       /news/ hub (Stories); the deploy workflow runs it too.
+  gen-redirects.js        Stub pages from data/redirects.json (--check only compares).
+  gen-sitemap.js          sitemap.xml from the indexable pages (--check only compares).
+  social-weekly.cjs       Weekly practice question for Facebook and Instagram; --dry-run --weeks 8
+                          shows the next weeks without network, picture or post.
   audit-mobile.js         Cache-version + mobile-shell sanity check.
   …                       Other one-shot scripts (mostly content generators).
 
 test/
   stats.test.js           33 unit tests via `node --test`.
   quizEngine.test.js      25 unit tests for the quiz engine.
+  redirects.test.js       Old addresses, stubs, sitemaps, careers, compare, weekly post.
 
 sw.js                     Service worker; bump CACHE_VERSION on deploys.
                           Stale-while-revalidate for own-origin JS/CSS
@@ -236,6 +247,8 @@ package.json              npm test / npm run gen-paths / npm run build-core
   mode-picker desktop grid. The shipped batch is archived in git
   history — see commits on/around 2026-05-15.
 - **Phase 6 — Authority + tools layer** MOSTLY SHIPPED (2026-05-15).
+  Mostly REMOVED in the reshape of 2026-12: only the comparator, the study planner and the
+  leaderboard are left, the rest are redirect stubs. History:
   13-feature batch targeting SEO + lead-gen + retention. Three
   calculators (InfraCost, Career Paths, Study Planner — client-side JS),
   eight content templates (Salary by cert/country, Cert Comparator,

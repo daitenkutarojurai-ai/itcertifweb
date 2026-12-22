@@ -21,19 +21,19 @@ data/cosmetics.json             📱 app reads — hat catalogue, unlocks
 data/concept-library.json       🔧 build-tool input only (gen-paths concept text)
 
 data/index.json                 🌐 website reads — /certifications/, hub pages
-data/courses.json               🌐 website reads — /courses/ index
+data/exams.json                 🌐 website reads — /exams/, /exam-changes/, /certifications/,
+                                   and the facts on /compare/ and /careers/
+data/courses.json               🌐 website reads — course list
                                 📱 NOT used by the app runtime
 
-data/salary/                    🌐 website only — Phase 6.1 generator input
-data/comparisons/               🌐 website only — Phase 6.2
-data/fail-analysis/             🌐 website only — Phase 6.3
-data/career-paths/              🌐 website only — Phase 6.5
-data/infracost/                 🌐 website only — Phase 6.6 (client-side fetch)
-data/reality-check/             🌐 website only — Phase 6.8
-data/devstack/                  🌐 website only — Phase 6.9
-data/prompts/                   🌐 website only — Phase 6.10
-data/tool-radar/                🌐 website only — Phase 6.11
-data/failbase/                  🌐 website only — Phase 6.12
+data/comparisons/               🌐 website only — /compare/ text
+data/careers.json               🌐 website only — /careers/ roadmaps
+data/careers-interview.json     🌐 website only — /careers/ interview pages
+data/news.json                  🌐 website only — /news/ hub (Stories)
+data/redirects.json             🌐 website only — old addresses and their targets
+data/labs/, data/jobs/, data/interview/
+                                🌐 read by src/challenges.js, src/jobmatch.js and
+                                   src/mock-interview.js; their old pages are stubs
 data/learning/                  🌐 website only — long-form course chapters
 ```
 
@@ -45,7 +45,7 @@ data/learning/                  🌐 website only — long-form course chapters
 - **Path JSON** is generated from question banks by `scripts/gen-paths.js`.
   Hand-editing a path file will be overwritten on the next `npm run gen-paths`.
   Edit the question bank or `data/concept-library.json` instead.
-- **Website-only datasets** (Phase 6.x folders) are consumed by their
+- **Website-only datasets** are consumed by their
   matching `scripts/gen-*.js` script and rendered as static HTML pages
   under the matching site directory. The app never imports them. Adding
   one means more website pages, not more app content — see

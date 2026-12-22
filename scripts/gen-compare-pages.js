@@ -1,439 +1,246 @@
 #!/usr/bin/env node
 /**
- * scripts/gen-compare-pages.js — Phase 6.2.
+ * scripts/gen-compare-pages.js — builds /compare/ and every /compare/<slug>/ page.
  *
- * Reads each `data/comparisons/<slug>.json`, pulls per-cert metadata
- * from `data/index.json` (question_count, est_hours), optionally pulls
- * the salary median from `data/salary/<alias>.france.json` if a
- * `salaryAlias` is set, and renders one static page per slug under
- * `compare/<slug>/index.html`. Also rebuilds `compare/index.html`
- * listing every page (legacy alternative pages + new comparisons).
+ *   node scripts/gen-compare-pages.js      (npm run gen-compare)
  *
- * Pages are English (lang="en"): the site's search audience is global
- * English (US/IN/UK/CA lead GSC impressions). The FR/BE/LU salary pages
- * under /salaire/ stay French; the table links to them for the FR median.
- *
- * Run: `node scripts/gen-compare-pages.js` (or `npm run gen-compare`).
+ * Text: data/comparisons/<slug>.json (see _schema.md there). Every fact (status, dates, price,
+ * length, passing score) comes from data/exams.json with its source link, never from the text.
+ * A page is noindex when its file says "index": false or when one of its exams is over; it then
+ * carries a notice with the dates. The ExamTopics and Boson pages are written in this script.
+ * After a run: npm run gen-sitemap.
  */
-
 const fs = require('fs');
 const path = require('path');
+const { page, esc } = require('./lib/chrome.js');
+const { loadModel, title } = require('./gen-exam-pages.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const COMP_DIR = path.join(ROOT, 'data', 'comparisons');
-const SALARY_DIR = path.join(ROOT, 'data', 'salary');
-const INDEX_JSON = path.join(ROOT, 'data', 'index.json');
-const OUT_DIR  = path.join(ROOT, 'compare');
+const DIR = path.join(ROOT, 'data/comparisons');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const time = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `<time datetime="${iso}">${d} ${MONTHS[m - 1]} ${y}</time>`; };
+const STATUS = { live: 'Live', changing: 'Changing', retired: 'Over', unknown: 'Not confirmed' };
+const NONE = '<span class="muted">Not confirmed yet</span>';
 
-const CACHE_BUST = 'v=135';
-
-/* ── data lookups ─────────────────────────────────────────────── */
-const certPacks = (function () {
-  const idx = JSON.parse(fs.readFileSync(INDEX_JSON, 'utf8'));
-  const out = {};
-  (idx.brands || []).forEach(b => (b.packs || []).forEach(p => { out[p.id] = p; }));
-  return out;
-})();
-
-function salaryMedianFor(alias) {
-  if (!alias) return null;
-  const fp = path.join(SALARY_DIR, `${alias}.france.json`);
-  if (!fs.existsSync(fp)) return null;
-  try {
-    const s = JSON.parse(fs.readFileSync(fp, 'utf8'));
-    return s.bands && s.bands.senior ? s.bands.senior.median : null;
-  } catch (_) { return null; }
-}
-
-/* ── helpers ──────────────────────────────────────────────────── */
-function esc(s) {
-  return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-function fmtMoney(n) { return typeof n === 'number' ? `€${(n / 1000).toFixed(0)}k` : '—'; }
-
-const HEADER = `  <header class="web-header">
-    <a href="/" class="web-header-logo">
-      <img src="/src/assets/icons/favicon-96.png?v=4" alt="CertQuests" class="web-header-bolt" width="32" height="32">
-      CertQuests
-    </a>
-    <nav class="web-header-links" aria-label="Main navigation">
-      <a href="/path.html" class="web-header-link-new">Cert Quest<span class="web-header-link-pill">NEW</span></a>
-      <a href="/certifications/">Certifications</a>
-      <a href="/courses/">Courses</a>
-      <a href="/careers/">Careers</a>
-    </nav>
-  </header>`;
-
-const FOOTER = `  <footer class="web-footer">
-    <div class="web-footer-inner">
-      <div class="web-footer-links">
-        <a href="/">Home</a>
-        <a href="/certifications/">Certifications</a>
-        <a href="/courses/">Courses</a>
-        <a href="/news/">News</a>
-        <a href="/contact.html">Contact</a>
-        <a href="/privacy-policy.html">Privacy</a>
-      </div>
-      <div class="web-footer-text">CertQuests — Free IT certification training, courses, and decision-making tools</div>
-    </div>
-  </footer>`;
-
-const SHARED_STYLE = `<style>
-.cmp-page { max-width: 1100px; margin: 0 auto; padding: 0 20px 80px; color: #e8edf8; }
-.breadcrumb { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:#506885; padding:14px 0 0; }
-.breadcrumb a { color:#7c90ae; text-decoration:none; }
-.breadcrumb a:hover { color:#e8edf8; }
-.breadcrumb span { color:#7c90ae; margin:0 8px; }
-
-.cmp-hero { padding: 32px 8px 8px; }
-.cmp-hero .eyebrow { display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:#a78bfa; background:rgba(168,139,250,.10); border:1px solid rgba(168,139,250,.32); padding:5px 14px; border-radius:999px; margin-bottom:14px; }
-.cmp-hero h1 { font-family:'Space Grotesk',sans-serif; font-size:clamp(28px,4.4vw,42px); font-weight:800; letter-spacing:-.02em; margin:0 0 8px; line-height:1.15; color:#f1f5fb; }
-.cmp-hero h1 .grad { background: linear-gradient(135deg,#a78bfa 0%, #60a5fa 60%, #34d399 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; }
-.cmp-hero .lede { font-size:16px; line-height:1.6; color:#a8b6d1; max-width:760px; margin:0; }
-.cmp-meta { display:flex; flex-wrap:wrap; gap:10px; margin: 14px 0 4px; font-size:12px; color:#7c90ae; font-family:'JetBrains Mono',monospace; }
-.cmp-meta .pill { padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); }
-.cmp-meta .pill.fresh { color:#6ee7b7; border-color:rgba(52,211,153,.3); background:rgba(52,211,153,.08); }
-
-.cmp-tldr { margin: 24px 0 0; padding: 16px 18px; background:rgba(168,139,250,.10); border:1px solid rgba(168,139,250,.32); border-radius:12px; color:#e8edf8; font-size:15px; line-height:1.55; }
-.cmp-tldr strong { color:#a78bfa; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; display:block; margin-bottom:4px; }
-
-.cmp-section { margin: 36px 0 0; padding: 22px 22px 18px; background:rgba(255,255,255,.025); border:1px solid rgba(255,255,255,.06); border-radius:14px; }
-.cmp-section h2 { font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; margin:0 0 12px; color:#f1f5fb; letter-spacing:-.015em; }
-
-.cmp-table { width:100%; border-collapse:collapse; font-size:14px; }
-.cmp-table th { text-align:left; font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:#7c90ae; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:bottom; }
-.cmp-table td { padding:12px; border-bottom:1px solid rgba(255,255,255,.04); color:#e8edf8; vertical-align:top; }
-.cmp-table th .vendor { display:block; font-size:10px; opacity:.7; margin-top:2px; }
-.cmp-table .row-label { font-family:'JetBrains Mono',monospace; font-size:11px; color:#7c90ae; text-transform:uppercase; letter-spacing:.1em; width:120px; }
-.cmp-table .accent { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:18px; color:#fbbf24; }
-.cmp-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-@media (max-width:640px) {
-  .cmp-section { padding:18px 14px 14px; }
-  .cmp-table th, .cmp-table td { padding:10px 8px; }
-  .cmp-table .row-label { width:auto; }
-}
-.cmp-cert-color { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
-
-.proncon { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px; }
-.proncon-card { padding:14px 14px 12px; background:rgba(255,255,255,.025); border:1px solid rgba(255,255,255,.07); border-radius:12px; border-left:3px solid var(--cert-color, #60a5fa); }
-.proncon-card h3 { font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:700; margin:0 0 4px; color:#f1f5fb; }
-.proncon-card .vendor { font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:#7c90ae; margin-bottom:10px; }
-.proncon-card .best   { font-size:13px; color:#a8b6d1; font-style:italic; margin: 0 0 12px; padding: 8px 10px; background:rgba(0,0,0,.2); border-radius:8px; }
-.proncon-card ul { margin:0 0 12px; padding-left:18px; font-size:13px; line-height:1.55; color:#a8b6d1; }
-.proncon-card .pros li::marker { color:#34d399; }
-.proncon-card .cons li::marker { color:#f87171; }
-
-.verdicts { display:flex; flex-direction:column; gap:10px; }
-.verdict { display:grid; grid-template-columns: 1fr auto; align-items:start; gap:14px; padding:14px 16px; background:rgba(255,255,255,.025); border:1px solid rgba(255,255,255,.07); border-radius:12px; }
-@media (max-width:640px) { .verdict { grid-template-columns: 1fr; } }
-.verdict .profile { font-size:14.5px; color:#e8edf8; line-height:1.45; }
-.verdict .why { font-size:12.5px; color:#7c90ae; margin-top:4px; line-height:1.5; }
-.verdict .winner { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:12px; color:#0a0f1d; background:#fbbf24; white-space:nowrap; }
-.verdict .winner-color { width:8px; height:8px; border-radius:2px; background:var(--c, #fbbf24); }
-
-.cta-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
-.cta-row a { padding:11px 18px; border-radius:12px; font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:700; text-decoration:none; transition:transform .15s, filter .15s; color:#0a0f1d; }
-.cta-row a:hover { transform:translateY(-1px); filter:brightness(1.05); }
-</style>`;
-
-function renderTable(certs) {
-  const headers = certs.map(c => `<th><span class="cmp-cert-color" style="background:${esc(c.color)}"></span>${esc(c.displayName)}<span class="vendor">${esc(c.vendor)}</span></th>`).join('');
-
-  function row(label, cells) {
-    return `<tr><td class="row-label">${label}</td>${cells.map(v => `<td>${v}</td>`).join('')}</tr>`;
-  }
-
-  const meta = certs.map(c => certPacks[c.id] || {});
-  return `<div class="cmp-table-wrap"><table class="cmp-table">
-    <thead><tr><th></th>${headers}</tr></thead>
-    <tbody>
-      ${row('Exam code', certs.map(c => `<code>${esc(c.examCode)}</code>`))}
-      ${row('Exam fee', certs.map(c => c.examFeeUsd ? `$${c.examFeeUsd}` : '—'))}
-      ${row('Study hours', meta.map(m => m.est_hours ? `~${m.est_hours}h` : '—'))}
-      ${row('Free practice questions', meta.map(m => m.question_count ? `<a href="/train.html?pack=${esc(m.id)}" style="color:#60a5fa">${m.question_count} Q →</a>` : '—'))}
-      ${row('Senior median salary (France)', certs.map(c => {
-        const m = salaryMedianFor(c.salaryAlias);
-        return m ? `<span class="accent">${fmtMoney(m)}</span> <a href="/salaire/${esc(c.salaryAlias)}/france/" style="color:#60a5fa;font-size:12px">details →</a>` : '<span style="color:#506885">—</span>';
-      }))}
-      ${row('Difficulty', certs.map(c => {
-        const m = certPacks[c.id] || {};
-        return m.difficulty ? esc(m.difficulty) : '—';
-      }))}
-    </tbody>
-  </table></div>`;
-}
-
-function renderProsCons(certs) {
-  return certs.map(c => `<div class="proncon-card" style="--cert-color:${esc(c.color)}">
-    <h3>${esc(c.displayName)}</h3>
-    <div class="vendor">${esc(c.vendor)} · ${esc(c.examCode)}</div>
-    <div class="best">${esc(c.bestFor)}</div>
-    <ul class="pros">${(c.pros || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-    <ul class="cons">${(c.cons || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-  </div>`).join('');
-}
-
-function renderVerdicts(d) {
-  const certById = Object.fromEntries(d.certs.map(c => [c.id, c]));
-  return d.verdicts.map(v => {
-    const c = certById[v.winner] || { displayName: v.winner, color: '#fbbf24' };
-    return `<div class="verdict">
-      <div>
-        <div class="profile">${esc(v.profile)}</div>
-        <div class="why">${esc(v.why || '')}</div>
-      </div>
-      <span class="winner" style="--c:${esc(c.color)}"><span class="winner-color"></span>${esc(c.displayName)}</span>
-    </div>`;
-  }).join('');
-}
-
-function renderCtas(certs) {
-  return certs.map(c => {
-    const m = certPacks[c.id] || {};
-    if (!m.id) return '';
-    return `<a href="/train.html?pack=${esc(m.id)}" style="background:${esc(c.color)}">⚡ Practice ${esc(c.examCode)} free</a>`;
-  }).join('');
-}
-
-function jsonLd(d) {
-  const url = `https://certquests.com/compare/${d.slug}/`;
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Article',
-        '@id': url + '#article',
-        'headline': `${d.title} — ${d.subtitle}`,
-        'description': d.tldr,
-        'datePublished': d.lastReviewed + '-01',
-        'dateModified': d.lastReviewed + '-01',
-        'url': url,
-        'publisher': {
-          '@type': 'Organization',
-          'name': 'CertQuests',
-          'url': 'https://certquests.com/'
-        }
-      },
-      {
-        '@type': 'BreadcrumbList',
-        '@id': url + '#breadcrumbs',
-        'itemListElement': [
-          { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://certquests.com/' },
-          { '@type': 'ListItem', 'position': 2, 'name': 'Compare', 'item': 'https://certquests.com/compare/' },
-          { '@type': 'ListItem', 'position': 3, 'name': d.title, 'item': url }
-        ]
-      }
-    ]
-  };
-}
-
-// Cap a meta description at ≤160 chars, breaking at the last word boundary
-// and adding an ellipsis if we truncated mid-sentence.
-function capDesc(s, max = 160) {
-  if (!s) return '';
-  if (s.length <= max) return s;
-  const cut = s.slice(0, max - 1);
-  const at = cut.lastIndexOf(' ');
-  return (at > max * 0.7 ? cut.slice(0, at) : cut).replace(/[ ,;:.\-—]+$/, '') + '…';
-}
-
-function renderPage(d) {
-  const ld = jsonLd(d);
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#06080f" />
-  <title>${esc(capDesc(d.title, 50))} · CertQuests</title>
-  <meta name="description" content="${esc(capDesc(`${d.tldr} 2026 comparison: exam cost, study hours, difficulty, verdict by profile.`))}" />
-  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
-  <link rel="canonical" href="https://certquests.com/compare/${esc(d.slug)}/" />
-  <meta property="og:type" content="article" />
-  <meta property="og:url" content="https://certquests.com/compare/${esc(d.slug)}/" />
-  <meta property="og:title" content="${esc(d.title)} — CertQuests" />
-  <meta property="og:description" content="${esc(d.tldr)}" />
-  <meta property="og:site_name" content="CertQuests" />
-  <meta property="og:locale" content="en_US" />
-  <meta property="og:image" content="https://certquests.com/src/assets/og/og-default.png?v=1" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:type" content="image/png" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${esc(d.title)} — CertQuests" />
-  <meta name="twitter:description" content="${esc(capDesc(d.tldr))}" />
-  <meta name="twitter:image" content="https://certquests.com/src/assets/og/og-default.png?v=1" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/favicon.ico?v=4" sizes="any" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/src/styles/main.css?${CACHE_BUST}" />
-  <link rel="stylesheet" href="/src/styles/desktop.css?${CACHE_BUST}" />
-  <script type="application/ld+json">${JSON.stringify(ld)}</script>
-  ${SHARED_STYLE}
-</head>
-<body>
-${HEADER}
-
-<main class="cmp-page" id="main-content">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Home</a><span>/</span><a href="/compare/">Compare</a><span>/</span>${esc(d.title)}
-  </nav>
-
-  <section class="cmp-hero">
-    <span class="eyebrow">⚖️ Cert comparison</span>
-    <h1>${esc(d.title)} <br><span class="grad">${esc(d.subtitle)}</span></h1>
-    <p class="lede">A straight, no-fluff comparison — decide in 5 minutes which one fits your profile.</p>
-    <div class="cmp-meta">
-      <span class="pill fresh">Reviewed ${esc(d.lastReviewed)}</span>
-      <span class="pill">${d.certs.length} certifications</span>
-      <span class="pill">${d.verdicts.length} profiles analyzed</span>
-    </div>
-  </section>
-
-  <div class="cmp-tldr"><strong>TL;DR</strong>${esc(d.tldr)}</div>
-
-  <section class="cmp-section">
-    <h2>Quick comparison</h2>
-    ${renderTable(d.certs)}
-  </section>
-
-  <section class="cmp-section">
-    <h2>Who is each one for?</h2>
-    <div class="proncon">${renderProsCons(d.certs)}</div>
-  </section>
-
-  <section class="cmp-section">
-    <h2>The verdict, by profile</h2>
-    <p style="color:#a8b6d1;font-size:14px;line-height:1.5;margin:0 0 14px">Not a ranking — each profile has a cert that fits it better. Find yours.</p>
-    <div class="verdicts">${renderVerdicts(d)}</div>
-  </section>
-
-  <section class="cmp-section">
-    <h2>Start practicing the one you picked</h2>
-    <div class="cta-row">${renderCtas(d.certs)}</div>
-  </section>
-</main>
-
-${FOOTER}
-
-<script src="/src/cq-core.js?${CACHE_BUST}" defer></script>
-<script src="/src/mascot-loader.js?${CACHE_BUST}" defer></script>
-</body>
-</html>
-`;
-}
-
-function renderIndex(comparisons, legacyPages) {
-  const items = comparisons.map(d => `<a class="cmp-card" href="/compare/${esc(d.slug)}/">
-    <div class="cmp-card-eyebrow">⚖️ ${d.certs.length}-way comparison</div>
-    <div class="cmp-card-title">${esc(d.title)}</div>
-    <div class="cmp-card-sub">${esc(d.subtitle)}</div>
-    <div class="cmp-card-meta">Reviewed ${esc(d.lastReviewed)} · ${d.verdicts.length} profiles</div>
-  </a>`).join('');
-
-  const legacy = legacyPages.map(slug => `<a class="cmp-card cmp-card--legacy" href="/compare/${esc(slug)}/">
-    <div class="cmp-card-eyebrow">📋 Alternative</div>
-    <div class="cmp-card-title">${esc(slug.replace(/-/g, ' '))}</div>
-  </a>`).join('');
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#06080f" />
-  <title>IT Certification Comparisons (2026): Which Cert to Pick? — CertQuests</title>
-  <meta name="description" content="No-fluff IT certification comparisons for 2026: AWS vs Azure vs GCP, CCNA vs Network+, CISSP vs Security+, CKA vs CKAD. Cost, difficulty, verdict by profile." />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://certquests.com/compare/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://certquests.com/compare/" />
-  <meta property="og:title" content="IT Certification Comparisons (2026) — CertQuests" />
-  <meta property="og:description" content="No-fluff IT certification comparisons for 2026: AWS vs Azure vs GCP, CCNA vs Network+, CISSP vs Security+, CKA vs CKAD. Cost, difficulty, verdict by profile." />
-  <meta property="og:image" content="https://certquests.com/src/assets/og/og-default.png?v=1" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:type" content="image/png" />
-  <meta name="twitter:image" content="https://certquests.com/src/assets/og/og-default.png?v=1" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="IT Certification Comparisons (2026) — CertQuests" />
-  <meta name="twitter:description" content="No-fluff IT certification comparisons for 2026: AWS vs Azure vs GCP, CCNA vs Network+, CISSP vs Security+, CKA vs CKAD. Cost, difficulty, verdict by profile." />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/favicon.ico?v=4" sizes="any" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/src/styles/main.css?${CACHE_BUST}" />
-  <link rel="stylesheet" href="/src/styles/desktop.css?${CACHE_BUST}" />
-  ${SHARED_STYLE}
-  <style>
-    .cmp-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:14px; margin-top:18px; }
-    .cmp-card { display:flex; flex-direction:column; gap:6px; padding:18px; background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.005)); border:1px solid rgba(255,255,255,.07); border-left:3px solid #a78bfa; border-radius:14px; text-decoration:none; color:inherit; transition:transform .18s, border-color .18s, box-shadow .18s; }
-    .cmp-card:hover { transform:translateY(-2px); border-color:rgba(255,255,255,.18); box-shadow:0 14px 30px -16px rgba(0,0,0,.6); }
-    .cmp-card--legacy { border-left-color:#60a5fa; }
-    .cmp-card-eyebrow { font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#a78bfa; }
-    .cmp-card-title { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:17px; color:#f1f5fb; line-height:1.25; text-transform:capitalize; }
-    .cmp-card-sub { font-size:13px; color:#a8b6d1; line-height:1.4; }
-    .cmp-card-meta { font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#506885; margin-top:auto; padding-top:6px; }
+const HEAD = `  <style>
+    .notice { max-width: 700px; margin: 24px 0; padding: 16px 20px; border: 2px solid var(--cq-changing); }
+    .notice p:last-child { margin: 0; }
+    .cmp { table-layout: fixed; margin: 16px 0 8px; }
+    .cmp tbody th { width: 22%; }
+    .cmp thead th:first-child { width: 22%; }
+    .cmp td { overflow-wrap: break-word; }
+    .cmp .src { font-size: 15px; }
+    .picks { max-width: 700px; margin: 0; padding: 0; list-style: none; }
+    .picks li { padding: 14px 0; border-top: 1px solid var(--cq-rule); }
+    .picks li:last-child { border-bottom: 1px solid var(--cq-rule); }
+    .picks span { display: block; }
+    .cmp-list { max-width: 700px; margin: 0; padding: 0; list-style: none; }
+    .cmp-list li { padding: 12px 0; border-bottom: 1px solid var(--cq-rule); }
+    .cmp-list a { font-weight: 600; }
+    @media (max-width: 760px) {
+      .cmp, .cmp caption, .cmp tbody, .cmp tr, .cmp td, .cmp tbody th { display: block; width: auto; }
+      .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .cmp tbody th { padding: 10px 12px; background: var(--cq-form); }
+      .cmp td { border-bottom-style: dotted; }
+      .cmp td::before { content: attr(data-l); display: block; color: var(--cq-pencil); font-size: 15px; }
+    }
   </style>
-</head>
-<body>
-${HEADER}
-
-<main class="cmp-page" id="main-content">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Home</a><span>/</span>Compare
-  </nav>
-  <section class="cmp-hero">
-    <span class="eyebrow">⚖️ Cert comparisons</span>
-    <h1>Which cert <span class="grad">should you take in 2026?</span></h1>
-    <p class="lede">Honest, profile-by-profile comparisons — not rankings. AWS vs Azure, CCNA vs Network+, CISSP vs Security+, CKA vs CKAD and more, plus free alternatives to paid exam-prep sites.</p>
-  </section>
-
-  <section class="cmp-section">
-    <h2>Cert vs cert</h2>
-    <div class="cmp-grid">${items}</div>
-  </section>
-
-  ${legacyPages.length ? `<section class="cmp-section">
-    <h2>Free alternatives to exam-prep sites</h2>
-    <div class="cmp-grid">${legacy}</div>
-  </section>` : ''}
-</main>
-
-${FOOTER}
-
-<script src="/src/cq-core.js?${CACHE_BUST}" defer></script>
-<script src="/src/mascot-loader.js?${CACHE_BUST}" defer></script>
-</body>
-</html>
 `;
+
+/** One sentence about dates, or '' when nothing is known. */
+function dates(pack, today) {
+  const r = pack.rec;
+  if (!r) return '';
+  const out = [];
+  if (pack.status === 'retired') out.push(r.last_day ? `Over since ${time(r.last_day)}.` : 'Over, end date not confirmed.');
+  else if (r.last_day) out.push(`Last day ${time(r.last_day)}.`);
+  const n = r.next_version;
+  if (n) out.push(typeof n === 'object' ? `${esc(n.version || n.name || 'New version')}${n.starts_on ? ` ${n.starts_on <= today ? 'started' : 'starts'} ${time(n.starts_on)}` : ' announced'}.` : `Next: ${esc(n)}.`);
+  if (r.replaced_by) out.push(`Replaced by ${esc(typeof r.replaced_by === 'object' ? r.replaced_by.name || r.replaced_by.code : r.replaced_by)}.`);
+  const s = r.status_source || {};
+  if (out.length && !s.official) out.push('Reported by another site, not confirmed by the vendor.');
+  return out.join(' ');
+}
+
+const examUrl = (p) => (p.exam && p.exam.indexable ? p.exam.url : `/train.html?pack=${encodeURIComponent(p.id)}&amp;mode=quick`);
+const name = (p) => (p.rec ? title(p.rec) : p.name);
+const short = (p) => (p.rec && p.rec.code && p.id !== 'ccna' ? p.rec.code : name(p).replace(/^.*\(([^)]+)\)$/, '$1'));
+
+function factCell(p, key) {
+  const f = ((p.rec && p.rec.facts) || []).find((x) => x.key === key && x.value && x.source_url && x.checked_on);
+  return f ? `${esc(f.value)} <a class="src" href="${esc(f.source_url)}" rel="noopener">source</a>` : NONE;
+}
+
+function comparePage(c, m) {
+  const packs = c.certs.map((x) => {
+    const p = m.byPack.get(x.id);
+    if (!p) throw new Error(`${c.slug}: "${x.id}" is not an available pack in data/index.json`);
+    return { ...p, bestFor: x.bestFor };
+  });
+  const over = packs.filter((p) => p.status === 'retired');
+  const index = c.index !== false && !over.length;
+  const url = `/compare/${c.slug}/`;
+  const td = (p, html) => `<td data-l="${esc(name(p))}">${html}</td>`;
+  const row = (label, fn) => `          <tr><th scope="row">${label}</th>${packs.map((p) => td(p, fn(p))).join('')}</tr>`;
+  const rows = [
+    row('Status', (p) => {
+      const s = (p.rec && p.rec.status_source) || {};
+      const d = dates(p, m.today).replace(/^Over since/, 'Since').replace(/^Over, end/, 'End');
+      return `<span class="st st-${p.status}">${STATUS[p.status]}</span>${d ? ` ${d}` : ''}${s.url ? ` <a class="src" href="${esc(s.url)}" rel="noopener">source</a>` : ''}`;
+    }),
+    row('Best for', (p) => esc(p.bestFor)),
+    row('Questions', (p) => factCell(p, 'questions')),
+    row('Time', (p) => factCell(p, 'time')),
+    row('Price', (p) => factCell(p, 'price')),
+    row('Passing score', (p) => factCell(p, 'passing_score')),
+    row('Largest domain', (p) => {
+      const ds = ((p.rec && p.rec.domains) || []).filter((d) => d.weight).map((d) => [d, Math.max(...(String(d.weight).match(/[\d.]+/g) || ['0']).map(Number))]);
+      if (!ds.length) return NONE;
+      const top = Math.max(...ds.map((d) => d[1]));
+      const src = p.rec.domains_source;
+      return `${ds.filter((d) => d[1] === top).map(([d]) => `${esc(d.name)} (${esc(d.weight)})`).join('<br>')}${src ? ` <a class="src" href="${esc(src)}" rel="noopener">source</a>` : ''}`;
+    }),
+    row('Practice', (p) => `<a href="${examUrl(p)}">${p.count} questions</a>${p.status === 'retired' ? ', written for the old exam' : ''}`),
+  ];
+  const noticePacks = packs.filter((p) => p.status === 'retired' || (!index && p.status === 'changing' && p.rec.last_day));
+  const notice = noticePacks.length ? `
+      <div class="notice">
+        <p><strong>${over.length ? 'Not every exam on this page can still be booked.' : 'One of these exams is ending.'}</strong></p>
+${noticePacks.map((p) => `        <p>${esc(name(p))}: ${dates(p, m.today)}</p>`).join('\n')}
+        <p><a href="/exam-changes/">See all exam dates</a></p>
+      </div>` : '';
+  const winner = (id) => { const p = packs.find((x) => x.id === id); return p ? `<strong>${esc(name(p))}.</strong> ` : ''; };
+  const main = `    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/compare/">Compare</a></nav>
+      <h1>${esc(c.title)}</h1>
+      <p class="lede">${esc(c.lede)}</p>${notice}
+      <h2>Side by side</h2>
+      <table class="list cmp">
+        <caption>Exam facts, checked on ${time(m.today)}</caption>
+        <thead><tr><td></td>${packs.map((p) => `<th scope="col">${esc(name(p))}</th>`).join('')}</tr></thead>
+        <tbody>
+${rows.join('\n')}
+        </tbody>
+      </table>
+      <h2>What is different</h2>
+      <ul class="prose-list">
+${c.differences.map((d) => `        <li>${esc(d)}</li>`).join('\n')}
+      </ul>
+      <h2>Our suggestion</h2>
+      <ul class="picks">
+${c.picks.map((v) => `        <li><span class="muted">${esc(v.profile)}</span><span>${winner(v.winner)}${esc(v.why)}</span></li>`).join('\n')}
+      </ul>
+      <h2>Try some questions</h2>
+      <p>The practice tests are free and need no account.</p>
+      <p>${packs.map((p, i) => `<a class="btn${i ? ' btn-2' : ''}" href="/train.html?pack=${encodeURIComponent(p.id)}&amp;mode=quick">Practise ${esc(short(p))}</a>`).join('')}</p>
+${c.sources ? `      <p class="muted">Experience rules: ${c.sources.map((s) => `<a href="${esc(s.url)}" rel="noopener">${esc(s.label)}</a>`).join(', ')}.</p>\n` : ''}      <p class="muted">Last reviewed ${time(c.lastReviewed)}. <a href="/career-quiz/">Not sure which exam comes first?</a></p>
+    </div>`;
+  const desc = c.lede.length <= 158 ? c.lede : `${c.lede.slice(0, 157).replace(/\s+\S*$/, '').replace(/[,;:.]$/, '')}…`;
+  return { url, index, title: c.title, html: page({ urlPath: url, title: `${c.title} | CertQuests`, description: desc, index, main, head: HEAD, ld: [crumbs(c.title, url)] }) };
+}
+
+const crumbs = (t, url) => ({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: [['Home', '/'], ['Compare', '/compare/'], [t, url]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://certquests.com${u}` })),
+});
+
+/** The two pages about other practice sites. Only what a reader can check is said about them. */
+function altPages(m) {
+  const open = m.exams.filter((e) => e.indexable).length;
+  const total = m.packs.reduce((n, p) => n + p.count, 0).toLocaleString('en-US');
+  const ours = `      <h2>What CertQuests offers</h2>
+      <ul class="prose-list">
+        <li>Free practice tests with an explanation for each question. No account needed.</li>
+        <li>${m.packs.length} question banks with ${total} questions in total. Some banks cover exams that are over, and we say so.</li>
+        <li>${open} <a href="/certifications/">exam pages</a>. On exam pages, each question links to the official documentation it was checked against.</li>
+        <li>A page with <a href="/exam-changes/">exam changes and last dates</a>, each with its source.</li>
+      </ul>`;
+  const check = `      <h2>How to judge any practice site</h2>
+      <ul class="prose-list">
+        <li>Does it explain why the right answer is right and the others are wrong?</li>
+        <li>Does it link to the vendor documentation, so you can check?</li>
+        <li>Does it say which version of the exam the questions were written for?</li>
+        <li>Does it promise the real exam questions? Vendors forbid sharing them, and using them can cost you the certification.</li>
+      </ul>`;
+  const mk = (slug, t, desc, body) => {
+    const url = `/compare/${slug}/`;
+    const main = `    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/compare/">Compare</a></nav>
+      <h1>${esc(t)}</h1>
+${body}
+      <p><a class="btn" href="/certifications/">Find your exam</a></p>
+      <p class="muted">Last reviewed ${time('2026-12-22')}. We earn nothing from the sites named here.</p>
+    </div>`;
+    return { url, index: true, title: t, html: page({ urlPath: url, title: `${t} | CertQuests`, description: desc, main, head: HEAD, ld: [crumbs(t, url)] }) };
+  };
+  return [
+    mk('examtopics-alternative', 'A free alternative to ExamTopics', 'What CertQuests offers if you are looking for an alternative to ExamTopics, what it lacks, and how to judge any practice site.',
+      `      <p class="lede">ExamTopics lists material for a very large number of exams. CertQuests covers fewer exams and links its exam-page questions to the official documentation. Here is how to tell which one you need.</p>
+${ours}
+      <h2>Where ExamTopics goes further</h2>
+      <ul class="prose-list">
+        <li>Its <a href="https://www.examtopics.com/" rel="noopener nofollow">list of vendors and exams</a> is much longer than ours. If your exam is not in <a href="/certifications/">our list</a>, look elsewhere.</li>
+      </ul>
+${check}`),
+    mk('boson-alternatives', 'Free alternatives to Boson practice exams', 'Free ways to practise before you pay for Boson ExSim-Max, what CertQuests offers and what it lacks, and how to judge any practice site.',
+      `      <p class="lede">Boson sells practice exams called ExSim-Max and a network simulator called NetSim. If you want to practise for free first, this is what you can use and what you will miss.</p>
+${ours}
+      <h2>What you will not find here</h2>
+      <ul class="prose-list">
+        <li>A network simulator. <a href="https://www.boson.com/" rel="noopener nofollow">Boson sells one</a>. Cisco also has <a href="https://www.netacad.com/cisco-packet-tracer" rel="noopener">Packet Tracer</a>.</li>
+        <li>Practical tasks like the ones in some CompTIA, Cisco and Kubernetes exams. Our questions are multiple choice.</li>
+      </ul>
+      <h2>Free material from the vendors</h2>
+      <ul class="prose-list">
+        <li>Microsoft has free <a href="https://learn.microsoft.com/en-us/credentials/certifications/practice-assessments-for-microsoft-certifications" rel="noopener">practice assessments</a>.</li>
+        <li>AWS publishes free practice question sets on <a href="https://skillbuilder.aws/" rel="noopener">AWS Skill Builder</a>.</li>
+      </ul>
+${check}`),
+  ];
+}
+
+function hub(pages, alts) {
+  const url = '/compare/';
+  const li = (p) => `        <li><a href="${p.url}">${esc(p.title)}</a></li>`;
+  const live = pages.filter((p) => p.index).sort((a, b) => a.title.localeCompare(b.title));
+  const old = pages.filter((p) => !p.index).sort((a, b) => a.title.localeCompare(b.title));
+  const main = `    <div class="wrap">
+      <h1>Compare exams</h1>
+      <p class="lede">Two or three exams side by side: who they are for, what they cost, how long they take and whether you can still book them.</p>
+      <h2>Exams you can book</h2>
+      <ul class="cmp-list">
+${live.map(li).join('\n')}
+      </ul>
+      <h2>Comparisons with an exam that is over or ending</h2>
+      <ul class="cmp-list">
+${old.map(li).join('\n')}
+      </ul>
+      <h2>Other practice sites</h2>
+      <ul class="cmp-list">
+${alts.map(li).join('\n')}
+      </ul>
+      <p style="margin-top:32px"><a class="btn" href="/career-quiz/">Which exam first?</a></p>
+    </div>`;
+  return { url, index: true, html: page({ urlPath: url, title: 'Compare IT certification exams | CertQuests', description: 'IT certification exams side by side: who they are for, price, length, passing score and last dates, each with its source.', main, head: HEAD }) };
+}
+
+function build() {
+  const m = loadModel();
+  const list = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')));
+  const pages = list.map((c) => comparePage(c, m));
+  const alts = altPages(m);
+  return [hub(pages, alts), ...pages, ...alts];
 }
 
 function main() {
-  const files = fs.readdirSync(COMP_DIR).filter(f => f.endsWith('.json')).sort();
-  const datasets = files.map(f => JSON.parse(fs.readFileSync(path.join(COMP_DIR, f), 'utf8')));
-
-  let written = 0;
-  for (const d of datasets) {
-    const dir = path.join(OUT_DIR, d.slug);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'index.html'), renderPage(d), 'utf8');
-    written++;
-    console.log('wrote', path.relative(ROOT, path.join(dir, 'index.html')));
+  const out = build();
+  for (const p of out) {
+    const f = path.join(ROOT, p.url, 'index.html');
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, p.html);
   }
-
-  /* Pre-existing alternative-tool pages we want to keep listed. */
-  const legacy = fs.readdirSync(OUT_DIR, { withFileTypes: true })
-    .filter(e => e.isDirectory() && !datasets.some(d => d.slug === e.name))
-    .map(e => e.name);
-
-  fs.writeFileSync(path.join(OUT_DIR, 'index.html'), renderIndex(datasets, legacy), 'utf8');
-  console.log('wrote', path.relative(ROOT, path.join(OUT_DIR, 'index.html')), `(${datasets.length} comparisons + ${legacy.length} legacy pages)`);
+  console.log(`gen-compare-pages: ${out.length} pages, ${out.filter((p) => p.index).length} indexable`);
 }
 
-main();
+module.exports = { build };
+if (require.main === module) main();
