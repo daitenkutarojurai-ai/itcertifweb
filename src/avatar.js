@@ -1,8 +1,8 @@
 /**
  * src/avatar.js — Phase 2 ticket #2: header avatar chip.
  *
- * Injects a 44px circular avatar chip on the LEFT of the header logo on
- * every page. Shows current stage emoji (level 1-30) with a conic-gradient
+ * Injects an avatar chip in the header, only for people who are signed in or
+ * have earned XP. A first-time visitor sees no level. Shows current stage emoji (level 1-30) with a conic-gradient
  * XP arc around the ring.
  *
  * Listens for `cq:stats-changed` to re-render in place.
@@ -84,13 +84,22 @@
       '</span>' +
       '<span class="cq-avatar-level" aria-hidden="true">1</span>';
 
-    /* Insert as first child of header so it lands in grid-column 1 on mobile. */
-    header.insertBefore(chip, header.firstChild);
-
     var api = getApi();
-    if (api) render(chip, api.get());
+    function earned() {
+      var stats = api && api.get && api.get();
+      var user = window.cqAuth && window.cqAuth.getUser && window.cqAuth.getUser();
+      return !!user || !!(stats && stats.xp > 0);
+    }
+    function sync() {
+      if (!earned()) { chip.remove(); return; }
+      if (!chip.isConnected) header.insertBefore(chip, header.firstChild);
+      if (api) render(chip, api.get());
+    }
+    sync();
+    window.addEventListener('cq:auth-changed', sync);
 
     window.addEventListener('cq:stats-changed', function (e) {
+      sync();
       var stats = (e && e.detail && e.detail.stats) || (api && api.get());
       if (stats) render(chip, stats);
     });

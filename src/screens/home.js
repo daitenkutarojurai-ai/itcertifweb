@@ -333,6 +333,16 @@ function attachListeners(container, navigate, brands) {
         setTimeout(() => autostartPicker(brand, pack), 50);
       }
     }
+  } else if (targetPackId && !params.has('mode') && !qidsParam) {
+    // Bare ?pack=<id>: the visitor already chose the exam, so start the quick quiz
+    // instead of showing the whole catalogue. An unavailable pack or a bad mode
+    // still falls back to the catalogue.
+    const brand = brands.find(br => br.id === targetBrandId);
+    const pack  = brand?.packs.find(p => p.id === targetPackId);
+    if (pack?.available) {
+      try { history.replaceState(null, '', location.pathname); } catch {}
+      setTimeout(() => autostartDirect(brand, pack, 'quick'), 50);
+    }
   }
   if (!targetBrandId) {
     try {

@@ -1,9 +1,34 @@
 # CertQuests — Claude Project Brief
 
 Free practice-test for IT certifications (AWS, Azure, Cisco, CompTIA, GCP,
-Kubernetes, etc.). Static HTML/CSS/vanilla-JS hosted on Cloudflare Pages
-via `wrangler.jsonc`. The only server-side surface is Supabase (auth +
+Kubernetes, etc.). Static HTML/CSS/vanilla-JS, deployed to GitHub Pages by
+`.github/workflows/static.yml`. The only server-side surface is Supabase (auth +
 per-user data) — everything else is shipped as static assets.
+
+## Site rules since the reshape (2026-12-22)
+
+**Purpose:** real practice questions per exam, and whether an exam code is still live.
+
+- **Data first.** `data/exams.json` holds the status, dates, facts, sources and static
+  question ids of each exam. `node scripts/gen-exam-pages.js` (`npm run gen-exams`) writes
+  `exams/`, `exam-changes/`, `certifications/` and `sitemap-exams.xml` from it. Never edit
+  those files by hand: the strict audit fails when they differ from the data.
+- **Nothing is guessed.** A value we do not have is `null` and shows as "Not confirmed yet".
+  Every fact needs a vendor `source_url` and a `checked_on` date. Say nothing about who wrote
+  or reviewed the questions.
+- **Index rule** (`scripts/lib/exam-rules.js`): an `/exams/` page may be indexed only when the
+  exam is live on a vendor page, the bank has 40+ questions, 20+ static questions each have an
+  official source and a date, and none of them gives its answer away. Otherwise it is noindex
+  and stays out of the sitemap.
+- **Look:** `src/styles/site.css`. `<html class="cq-light">` for reading pages (new pages load
+  only this file), `<html class="cq-dark">` for the quiz, path, profile and other practice
+  pages. Colours are the `--cq-*` tokens. No gradients, glows, shadows, emoji icons or vendor
+  colours; no small capital labels; statuses always carry a word.
+- **Header, footer, cache key:** one source, `scripts/lib/chrome.js`. Apply it with
+  `node scripts/sync-header.js <folders or files>`. A footer marked `data-custom` is kept.
+- **Old dark pages:** `node scripts/retheme.js <folders or files>` moves them to light and
+  prints the colours it does not know. Then check contrast in a browser.
+- **Before a deploy:** `npm test` and `npm run audit-content:strict` (the workflow runs both).
 
 > ## Scope of this repo: web + responsive mobile web only
 >
@@ -44,8 +69,10 @@ index.html                Marketing landing — SEO entry point, install CTA
 path.html                 Duolingo-style learning-path map.
 profile.html              Player profile: stats / hats / laurels / share PNG
                           + Account section (sign-out, delete-account, edit username).
-train.html                Quiz runtime when invoked as /train.html?pack=…
-                          Bare /train.html now redirects to /certifications/.
+train.html                Quiz runtime. ?pack=<id> alone starts the quick quiz (5 questions);
+                          &mode=quick|full|study|diagnostic starts that mode;
+                          &autostart= opens the mode picker; &qids= runs those questions;
+                          ?brand=<id> opens the catalogue at that vendor.
 reset-password.html       Supabase recovery callback page.
 404.html, contact.html, privacy-policy.html, stats.html (deprecated redirect)
 
@@ -80,15 +107,16 @@ src/
                           schema versioned (_v:1) + migrate() on load;
                           exposes window.cqDbg for gated debug logging;
                           Node-compatible: exports CommonJS in test mode.
-  avatar.js               Header avatar chip + 30 stage emojis.
+  avatar.js               Header avatar chip, only when signed in or XP > 0.
   hearts.js               5-heart lives system, 30-min regen.
   cosmetics.js            Hat unlocks + worn-hat overlay.
-  daily.js                Daily quest banner ("clear 1 node → +20 XP");
-                          hidden on /path.html?pack=… (index only).
+  daily.js                Daily quest banner ("clear 1 node → +20 XP"),
+                          on the /path.html index only.
   hud.js                  In-session quest HUD box.
   mascot-cheer.js         Floating cheer toast on level-up / unlock events.
-  menu.js                 Hamburger drawer (mobile) + sticky header scroll.
-  mascot.js               Floating tip squid 🦑 (bottom-right).
+  menu.js                 Hamburger drawer (mobile).
+  mascot.js               Floating tip squid, on /path.html and /profile.html only.
+  exam.js                 Exam pages: answer buttons, today line, exam finder.
   mascot-loader.js        Lazy-loads mascot.js on first interaction / 8s idle.
   path.js                 Path-map renderer + walker + confetti + chest opener;
                           Yes/No mini-game (replaces TF + match);
@@ -125,6 +153,7 @@ src/
   engine/
     quizEngine.js, achievements.js, …
   styles/
+    site.css              Shared look (tokens, header, drawer, footer, sign-in, exam pages).
     main.css              Mobile-shell base + auth modal/chip + reset page.
     desktop.css           Web overrides + global mobile responsive.
     onboarding.css        Goal-picker styles.
@@ -137,9 +166,12 @@ scripts/
                           secondary-tag matching, then auto-derived.
   build-core.js           Concatenates cq-core.js modules. app-mode.js
                           stays at index 0 so the env flag lands early.
-  sync-header.js          Rewrites the canonical <header class="web-header">
-                          across all HTML pages (idempotent).
-  cert-pack-ctas.js       Regenerates the per-cert pack-tile CTAs.
+  gen-exam-pages.js       Exam pages, vendor pages, hub, /exam-changes/, sitemap-exams.xml.
+  sync-header.js          Shared header + footer + site.css on the given pages (idempotent).
+  retheme.js              Dark inline colours → light tokens on the given pages.
+  audit-content.js        Wiring audit; --strict also checks sitemaps, links, exam pages.
+  lib/                    chrome.js (header, footer, version), exam-rules.js, strict-audit.js.
+  cert-pack-ctas.js       Only runs gen-exam-pages.js now.
   gen-salary-pages.js     Phase 6.1 — salary pages.
   gen-compare-pages.js    Phase 6.2 — comparator pages.
   gen-failanalysis-pages.js Phase 6.3 — fail-analysis pages.
@@ -232,7 +264,7 @@ package.json              npm test / npm run gen-paths / npm run build-core
   `audit-mobile.js` `EXPECTED_VERSION` + `mascot-loader.js` `SRC` const.
   Service worker uses **stale-while-revalidate** for own-origin JS/CSS
   (safe because versioned URLs are unique cache keys per deploy). One
-  source of truth — `?v=47` at time of writing.
+  source of truth — `VERSION` in `scripts/lib/chrome.js` (`136` since the reshape).
   ```
   grep -rlE '\.(css|js)\?v=N' --include="*.html" . | \
     xargs -r sed -i -E 's#(\.(css|js))\?v=N#\1?v=N+1#g'

@@ -23,30 +23,18 @@
    * Tapping the squid cycles tips; tapping the bubble follows the link.
    */
   var TIPS = [
-    { text: "20 minutes a day beats 4 hours once a week. 💪",
-      cta: "Start a learning path →", href: "/path.html" },
-    { text: "Studying AWS? Start with Cloud Practitioner — it's the foundation.",
-      cta: "Browse AWS exams →", href: "/certifications/aws.html" },
-    { text: "Stuck on which cert to pick? Career roadmaps map it out.",
-      cta: "Browse careers →", href: "/careers/" },
-    { text: "Pro tip: do the Question of the Day first — quick warm-up.",
-      cta: "Try today's question →", href: "/" },
-    { text: "Want Azure instead? AZ-900 is a friendly first step.",
-      cta: "Browse Azure exams →", href: "/certifications/microsoft.html" },
-    { text: "Network engineer track? Network+ → CCNA is the road.",
-      cta: "Browse Cisco exams →", href: "/certifications/cisco.html" },
-    { text: "Cybersecurity is hot. Security+ is the door-opener.",
-      cta: "Browse CompTIA exams →", href: "/certifications/comptia.html" },
-    { text: "Recall beats re-reading. Quiz yourself — that's why we're here.",
-      cta: "Open the full cert list →", href: "/train.html" },
-    { text: "Latest cheatsheets, war stories, and study tips drop weekly.",
-      cta: "Browse news & tips →", href: "/news/" },
-    { text: "DevOps/Kubernetes route? CKA + Terraform is gold.",
-      cta: "Browse Linux & DevOps →", href: "/certifications/linux-devops.html" },
-    { text: "Want offline practice? The app saves your progress.",
-      cta: "Get the app →", href: "https://play.google.com/store/apps/details?id=com.certquest.app" },
-    { text: "Free hands-on courses by track — start small, ramp up.",
-      cta: "Browse free courses →", href: "/courses/" }
+    { text: "20 minutes a day beats 4 hours once a week.",
+      cta: "Continue a path", href: "/path.html" },
+    { text: "Not sure which exam to take first? Answer a few questions.",
+      cta: "Which exam first?", href: "/career-quiz/" },
+    { text: "Check that your exam code is still live before you book.",
+      cta: "See exam changes", href: "/exam-changes/" },
+    { text: "Recall beats re-reading. Quiz yourself.",
+      cta: "Find your exam", href: "/certifications/" },
+    { text: "Have an exam date? Spread the topics over the days you have.",
+      cta: "Open the study planner", href: "/study-planner/" },
+    { text: "Learn the topic first, then practise the questions.",
+      cta: "Browse free courses", href: "/learning/" }
   ];
 
   function ready(fn) {
@@ -95,6 +83,9 @@
   }
 
   ready(function () {
+    /* Reading pages stay calm: the bubble shows only on the path and profile pages.
+       The quiz page has its own hint buddy. */
+    if (!/^\/(path|profile)(\.html)?$/.test(location.pathname)) return;
     if (!shouldShow()) return;
     if (document.getElementById('cq-mascot')) return;
 

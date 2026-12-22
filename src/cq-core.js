@@ -1,4 +1,4 @@
-/* CertQuests core bundle — generated 2026-06-11T06:16:43.823Z
+/* CertQuests core bundle — generated 2026-12-22T21:42:29.137Z
  *
  * This file is concatenated by scripts/build-core.js. Do not edit by hand;
  * edit the source modules in src/*.js and re-run `npm run build-core`.
@@ -630,8 +630,8 @@ if (typeof module !== 'undefined' && module.exports) {
 /**
  * src/avatar.js — Phase 2 ticket #2: header avatar chip.
  *
- * Injects a 44px circular avatar chip on the LEFT of the header logo on
- * every page. Shows current stage emoji (level 1-30) with a conic-gradient
+ * Injects an avatar chip in the header, only for people who are signed in or
+ * have earned XP. A first-time visitor sees no level. Shows current stage emoji (level 1-30) with a conic-gradient
  * XP arc around the ring.
  *
  * Listens for `cq:stats-changed` to re-render in place.
@@ -713,13 +713,22 @@ if (typeof module !== 'undefined' && module.exports) {
       '</span>' +
       '<span class="cq-avatar-level" aria-hidden="true">1</span>';
 
-    /* Insert as first child of header so it lands in grid-column 1 on mobile. */
-    header.insertBefore(chip, header.firstChild);
-
     var api = getApi();
-    if (api) render(chip, api.get());
+    function earned() {
+      var stats = api && api.get && api.get();
+      var user = window.cqAuth && window.cqAuth.getUser && window.cqAuth.getUser();
+      return !!user || !!(stats && stats.xp > 0);
+    }
+    function sync() {
+      if (!earned()) { chip.remove(); return; }
+      if (!chip.isConnected) header.insertBefore(chip, header.firstChild);
+      if (api) render(chip, api.get());
+    }
+    sync();
+    window.addEventListener('cq:auth-changed', sync);
 
     window.addEventListener('cq:stats-changed', function (e) {
+      sync();
       var stats = (e && e.detail && e.detail.stats) || (api && api.get());
       if (stats) render(chip, stats);
     });
@@ -1653,8 +1662,8 @@ if (typeof module !== 'undefined' && module.exports) {
       tips.push({
         id: 'no-roadmap', icon: '🧭', weight: 52, vars: {},
         title: 'Set your target role',
-        text: 'Build a roadmap and I\'ll line up the right certs in order for your goal.',
-        cta: { label: 'Build my roadmap', href: '/roadmap/' }
+        text: 'Answer a few questions and see which exam fits your goal.',
+        cta: { label: 'Which exam first?', href: '/career-quiz/' }
       });
     }
 
@@ -1917,7 +1926,7 @@ if (typeof module !== 'undefined' && module.exports) {
  * path node today → +20 XP. Resets at local midnight (we use the
  * date string YYYY-MM-DD as the key).
  *
- * Injects a small banner at the top of the homepage and /path.html
+ * Injects a small banner at the top of /path.html (the list of paths only)
  * showing quest state + progress.
  *
  * Listens for `cq:session-complete` events with mode starting with
@@ -2050,31 +2059,6 @@ if (typeof module !== 'undefined' && module.exports) {
       } catch (_) {}
       inject(pathHost); return;
     }
-    /* Certification brand pages: inject above the pack grid so users see
-       today's quest before scanning the exam list. The brand-section is
-       the second <section> on every certifications/<brand>.html page. */
-    var brandSection = document.querySelector('section.brand-section');
-    if (brandSection) {
-      var wrap = document.createElement('div');
-      wrap.className = 'cq-daily-banner-host';
-      wrap.style.maxWidth = '960px';
-      wrap.style.margin = '0 auto 18px';
-      wrap.style.padding = '0 24px';
-      brandSection.parentNode.insertBefore(wrap, brandSection);
-      inject(wrap);
-      return;
-    }
-    /* Homepage: prepend after the onboarding-zone (or just inside main) */
-    var ob = document.getElementById('onboarding-mount');
-    if (ob && ob.parentNode) {
-      var wrap = document.createElement('div');
-      wrap.className = 'cq-daily-banner-host';
-      wrap.style.maxWidth = '720px';
-      wrap.style.margin = '0 auto';
-      wrap.style.padding = '0 18px';
-      ob.parentNode.insertBefore(wrap, ob);
-      inject(wrap);
-    }
   });
 
   window.addEventListener('cq:daily-changed', render);
@@ -2093,7 +2077,7 @@ if (typeof module !== 'undefined' && module.exports) {
  *
  * Why JS-injected: there are 70+ HTML files. Editing each one's header
  * markup is brittle. This script finds the existing `.web-header`, drops
- * in a hamburger button (visible only on phones via desktop.css), and
+ * in a hamburger button (visible only on phones, see site.css), and
  * builds a slide-in drawer with site-wide navigation.
  *
  * Idempotent: safe to load twice.
@@ -2141,72 +2125,19 @@ if (typeof module !== 'undefined' && module.exports) {
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>' +
         '</button>' +
         '<button type="button" class="mobile-menu-auth" id="cq-mobile-auth" hidden>' +
-          '<span class="mobile-menu-emoji" aria-hidden="true">👤</span>' +
           '<span class="mobile-menu-auth-label">Sign in</span>' +
         '</button>' +
-        '<div class="mobile-menu-eyebrow">Explore</div>' +
-        '<a href="/">' +
-          '<span class="mobile-menu-emoji">🏠</span>Home' +
-        '</a>' +
-        '<a href="/path.html" class="mobile-menu-new">' +
-          '<span class="mobile-menu-emoji">🗺️</span>Cert Quest' +
-          '<span class="mobile-menu-pill">NEW</span>' +
-        '</a>' +
-        '<a href="/certifications/">' +
-          '<span class="mobile-menu-emoji">🏅</span>Certifications' +
-        '</a>' +
-        '<a href="/tech-universe/">' +
-          '<span class="mobile-menu-emoji">🌌</span>Tech Universe' +
-        '</a>' +
-        '<a href="/careers/">' +
-          '<span class="mobile-menu-emoji">🚀</span>Careers' +
-        '</a>' +
-        '<a href="/interview/">' +
-          '<span class="mobile-menu-emoji">🎤</span>Interview prep' +
-        '</a>' +
-        '<a href="/jobs/">' +
-          '<span class="mobile-menu-emoji">🎯</span>Job Match' +
-        '</a>' +
-        '<a href="/labs/">' +
-          '<span class="mobile-menu-emoji">🧪</span>Hands-on Labs' +
-        '</a>' +
-        '<a href="/courses/">' +
-          '<span class="mobile-menu-emoji">📚</span>Free courses' +
-        '</a>' +
-        '<a href="/cheatsheets/">' +
-          '<span class="mobile-menu-emoji">📋</span>Cheatsheets' +
-        '</a>' +
-        '<a href="/exam-radar/">' +
-          '<span class="mobile-menu-emoji">📡</span>Exam Radar' +
-        '</a>' +
-        '<a href="/leaderboard/">' +
-          '<span class="mobile-menu-emoji">🏆</span>Leaderboard' +
-        '</a>' +
-        '<a href="/guilds/">' +
-          '<span class="mobile-menu-emoji">🛡️</span>Guilds' +
-        '</a>' +
-        '<a href="/challenges/">' +
-          '<span class="mobile-menu-emoji">⚡</span>Challenges' +
-        '</a>' +
-        '<a href="/community/">' +
-          '<span class="mobile-menu-emoji">👥</span>Community' +
-        '</a>' +
-        '<a href="/study-groups/">' +
-          '<span class="mobile-menu-emoji">📓</span>Study groups' +
-        '</a>' +
-        '<a href="/news/">' +
-          '<span class="mobile-menu-emoji">💡</span>Pro tips' +
-        '</a>' +
-        '<a href="/profile.html">' +
-          '<span class="mobile-menu-emoji">👤</span>Profile' +
-        '</a>' +
+        '<a href="/certifications/">Exams</a>' +
+        '<a href="/exam-changes/">Exam changes</a>' +
+        '<a href="/learning/">Courses</a>' +
+        '<a href="/careers/">Careers</a>' +
         '<div class="mobile-menu-divider"></div>' +
-        '<a href="/contact.html">' +
-          '<span class="mobile-menu-emoji">✉️</span>Contact' +
-        '</a>' +
-        '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">' +
-          '<span class="mobile-menu-emoji">📱</span>Get the app' +
-        '</a>' +
+        '<a href="/news/">Stories</a>' +
+        '<a href="/cheatsheets/">Cheatsheets</a>' +
+        '<a href="/study-planner/">Study planner</a>' +
+        '<a href="/profile.html">My progress</a>' +
+        '<a href="/contact.html">Contact</a>' +
+        '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">Android app</a>' +
       '</nav>';
     document.body.appendChild(menu);
 
@@ -2223,6 +2154,8 @@ if (typeof module !== 'undefined' && module.exports) {
     var backId = null;
     function open() {
       menu.hidden = false;
+      syncMobileAuth();
+      menu.querySelector('.mobile-menu-close').focus();
       btn.setAttribute('aria-expanded', 'true');
       prevOverflow = document.body.style.overflow || '';
       document.body.style.overflow = 'hidden';
@@ -2232,7 +2165,9 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     function close(fromBack) {
       if (menu.hidden) return;
+      var hadFocus = menu.contains(document.activeElement);
       menu.hidden = true;
+      if (hadFocus) btn.focus();
       btn.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = prevOverflow;
       if (!fromBack && backId != null && window.cqBack) {
@@ -2248,7 +2183,16 @@ if (typeof module !== 'undefined' && module.exports) {
       var link = e.target.closest('a[href]');
       if (link && !link.classList.contains('mobile-menu-auth')) close();
     });
-    document.addEventListener('keydown', function (e) { if (!menu.hidden && e.key === 'Escape') close(); });
+    document.addEventListener('keydown', function (e) {
+      if (menu.hidden) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      /* Keep the keyboard inside the open drawer. */
+      var items = Array.prototype.filter.call(menu.querySelectorAll('button, a[href]'), function (x) { return x.offsetParent !== null; });
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
 
     /* ── Sticky header scrolled-state toggle ── */
     var scrollTicking = false;
@@ -2274,23 +2218,34 @@ if (typeof module !== 'undefined' && module.exports) {
     var authBtn = menu.querySelector('#cq-mobile-auth');
     function syncMobileAuth() {
       if (!authBtn) return;
-      authBtn.hidden = false;
+      /* No sign-in script on this page: no button that does nothing. */
+      authBtn.hidden = !document.getElementById('cq-auth-chip');
       var label = authBtn.querySelector('.mobile-menu-auth-label');
       var user = window.cqAuth && window.cqAuth.getUser && window.cqAuth.getUser();
       if (user) {
         var name = (user.user_metadata && (user.user_metadata.username || user.user_metadata.name))
           || (user.email && user.email.split('@')[0]) || 'You';
         authBtn.classList.add('is-signed-in');
-        if (label) label.textContent = name + ' · account';
+        if (label) label.textContent = 'Account: ' + name;
       } else {
         authBtn.classList.remove('is-signed-in');
         if (label) label.textContent = 'Sign in';
       }
     }
     authBtn && authBtn.addEventListener('click', function () {
-      close();
       var chip = document.getElementById('cq-auth-chip');
-      if (chip) chip.click();
+      var waits = backId != null && !!window.cqBack;
+      var done = false;
+      function openAuth() { if (done) return; done = true; if (chip) chip.click(); }
+      /* Closing the drawer goes back one history entry, a moment later. The sign-in window
+         adds its own entry, so it must open after that: otherwise closing the window would
+         leave the page. */
+      if (waits) {
+        window.addEventListener('popstate', function () { setTimeout(openAuth, 0); }, { once: true });
+        setTimeout(openAuth, 400);
+      }
+      close();
+      if (!waits) openAuth();
     });
     syncMobileAuth();
     window.addEventListener('cq:auth-changed', syncMobileAuth);

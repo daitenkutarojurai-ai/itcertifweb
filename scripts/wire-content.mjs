@@ -16,13 +16,13 @@
  *   node scripts/wire-content.mjs --check    # report only, exit 1 if repairs are needed
  *
  * It never invents facts. Titles, excerpts and dates are read from the page
- * that already exists; a generated brand page states only what `data/index.json`
- * and the question bank already assert (pack name, question count, difficulty,
- * topics) — never an exam price, length or pass mark.
+ * that already exists; exam and vendor pages come from scripts/gen-exam-pages.js,
+ * which prints only what data/index.json and data/exams.json hold.
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,6 +36,10 @@ const dirsWithIndex = (base) =>
   existsSync(r(base))
     ? readdirSync(r(base)).filter((d) => existsSync(r(`${base}/${d}/index.html`)))
     : [];
+
+// Redirect stubs and noindex pages are left out of feeds and sitemaps on purpose (same rule as the audit).
+const { isStub, isNoindex } = createRequire(import.meta.url)("./lib/strict-audit.js");
+const isExempt = (file) => { const html = read(file); return isStub(html) || isNoindex(html); };
 
 const idx = JSON.parse(read("data/index.json"));
 const availablePacks = idx.brands.flatMap((b) =>
@@ -77,7 +81,7 @@ const CATEGORIES = [
   const feedPath = "data/news.json";
   const feed = JSON.parse(read(feedPath));
   const have = new Set(feed.articles.map((a) => a.url.replace(/^\/news\//, "").replace(/\/$/, "")));
-  const missing = dirsWithIndex("news").filter((d) => !have.has(d));
+  const missing = dirsWithIndex("news").filter((d) => !have.has(d) && !isExempt(`news/${d}/index.html`));
   for (const slug of missing) {
     const html = read(`news/${slug}/index.html`);
     const title = (html.match(/<title>([^<]*)<\/title>/i)?.[1] ?? slug)
@@ -112,288 +116,27 @@ const CATEGORIES = [
   }
 }
 
-/* ---------- 3. brands with packs but no brand page ---------- */
-const fit = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).trimEnd() + "…");
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-function brandPage(brand) {
-  const packs = (brand.packs || []).filter((p) => p.available !== false);
-  const first = packs[0];
-  const topics = [...new Set(packs.flatMap((p) => p.tags || []))].filter((t) => t !== brand.id);
-  const qs = packs.reduce((n, p) => n + (p.question_count || 0), 0);
-  const shorts = packs.map((p) => p.short || p.id).join(", ");
-  const title = fit(`${brand.name} Certification Practice Tests | CertQuests`, 60);
-  const desc = fit(
-    `Free ${brand.name} practice questions with explanations — ${shorts}. No signup, no paywall.`,
-    160,
-  );
-  const packTiles = packs
-    .map(
-      (p) => `    <div class="pack-tile">
-      <div class="pack-tile-name">${esc(p.name)}</div>
-      <div class="pack-tile-meta">
-        <span class="chip live">Live now</span>
-        <span class="chip">${p.question_count} questions</span>
-        <span class="chip">${esc(p.difficulty || "intermediate")}</span>
-        <span class="chip">~${p.est_hours || 60}h study</span>
-      </div>
-      <div class="pack-cta-row"><button type="button" class="pack-cta pack-cta-primary" data-pack-picker
-        data-pack="${p.id}"
-        data-name="${esc(p.name)}"
-        data-brand="${esc(brand.name)}"
-        data-question-count="${p.question_count}"
-        data-full-count="${p.full_count || p.question_count}">Start <span class="pack-cta-arrow">→</span></button><a href="/path.html?pack=${p.id}" class="pack-cta pack-cta-secondary">🗺️ Learning path</a></div>
-    </div>`,
-    )
-    .join("\n");
-  const courses = packs
-    .map(
-      (p, i) => `  {
-    "@type": "ListItem",
-    "position": ${i + 1},
-    "item": {
-      "@type": "Course",
-      "name": ${JSON.stringify(p.name)},
-      "description": ${JSON.stringify(`Free ${p.short || p.id} practice test with questions and explanations from CertQuests.`)},
-      "provider": { "@type": "Organization", "name": "CertQuests", "sameAs": "https://certquests.com" },
-      "hasCourseInstance": { "@type": "CourseInstance", "courseMode": "online", "courseWorkload": "PT${p.est_hours || 60}H" },
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-    }
-  }`,
-    )
-    .join(",\n");
-  const topicList = topics.length
-    ? `      <h3>What the questions cover</h3>\n      <ul>\n${topics.map((t) => `        <li>${esc(t.replace(/-/g, " "))}</li>`).join("\n")}\n      </ul>\n`
-    : "";
-  const related = idx.brands
-    .filter((b) => b.id !== brand.id && (b.packs || []).some((p) => p.available !== false))
-    .slice(0, 6)
-    .map(
-      (b) => `      <a href="${b.id}.html" class="related-card">
-        <span class="related-dot" style="background:${b.color}"></span>
-        ${esc(b.name)}
-      </a>`,
-    )
-    .join("\n\n");
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <link rel="icon" href="/favicon.ico?v=4" sizes="any" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/src/assets/icons/favicon-32.png?v=4" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/src/assets/icons/favicon-192.png?v=4" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/src/assets/icons/favicon-180.png?v=4" />
-<meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#06080f" />
-
-  <title>${esc(title)}</title>
-  <meta name="description" content="${esc(desc)}" />
-  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
-  <link rel="canonical" href="https://certquests.com/certifications/${brand.id}.html" />
-
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://certquests.com/certifications/${brand.id}.html" />
-  <meta property="og:title" content="${esc(fit(`${brand.name} Practice Tests — Free Online Quiz | CertQuests`, 70))}" />
-  <meta property="og:description" content="${esc(desc)}" />
-  <meta property="og:image" content="https://certquests.com/src/assets/og/og-default.png?v=1" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:site_name" content="CertQuests" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${esc(fit(`${brand.name} Practice Tests — Free Online Quiz`, 70))}" />
-  <meta name="twitter:description" content="${esc(desc)}" />
-  <meta name="twitter:image" content="https://certquests.com/src/assets/og/og-default.png?v=1" />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-
-  <link rel="stylesheet" href="/src/styles/main.css?v=135" />
-  <link rel="stylesheet" href="/src/styles/desktop.css?v=135" />
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://certquests.com/" },
-      { "@type": "ListItem", "position": 2, "name": "Certifications", "item": "https://certquests.com/#certifications" },
-      { "@type": "ListItem", "position": 3, "name": ${JSON.stringify(brand.name)}, "item": "https://certquests.com/certifications/${brand.id}.html" }
-    ]
-  }
-  </script>
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    "name": ${JSON.stringify(`${brand.name} Certification Practice Tests`)},
-    "itemListElement": [
-${courses}
-]
-  }
-  </script>
-
-  <style>
-    .brand-hero { max-width: 960px; margin: 0 auto; padding: 56px 24px 36px; text-align: center; position: relative; z-index: 2; }
-    .brand-hero .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; color: #4fc3f7; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); padding: 5px 14px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.1em; display: inline-block; margin-bottom: 18px; }
-    .brand-hero-icon { font-size: 40px; margin: 6px 0 10px; }
-    .brand-hero h1 { font-size: clamp(28px, 5vw, 46px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 16px; color: #e8edf8; font-family: 'Space Grotesk', sans-serif; }
-    .brand-hero h1 .accent { color: #4fc3f7; }
-    .brand-hero p { font-size: clamp(14px, 2vw, 17px); color: #7c90ae; max-width: 620px; margin: 0 auto 24px; line-height: 1.6; }
-    .brand-hero-cta { display: inline-flex; align-items: center; gap: 10px; background: ${brand.color}; color: #fff; padding: 16px 34px; border-radius: 14px; font-weight: 700; font-size: 15px; text-decoration: none; transition: transform 0.15s, filter 0.15s; box-shadow: 0 6px 22px rgba(0,0,0,0.3); }
-    .brand-hero-cta:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .brand-hero-stats { display: flex; justify-content: center; gap: clamp(20px, 5vw, 48px); flex-wrap: wrap; margin-top: 30px; }
-    .brand-hero-stat strong { display: block; font-size: 26px; font-weight: 800; color: #4fc3f7; letter-spacing: -0.02em; }
-    .brand-hero-stat span { font-size: 11px; text-transform: uppercase; color: #7c90ae; letter-spacing: 0.08em; }
-    .brand-section { max-width: 960px; margin: 48px auto 0; padding: 0 24px; position: relative; z-index: 2; }
-    .brand-section h2 { font-size: clamp(22px, 3.6vw, 30px); font-weight: 800; letter-spacing: -0.02em; color: #e8edf8; margin: 0 0 8px; font-family: 'Space Grotesk', sans-serif; }
-    .brand-section .section-sub { font-size: 14px; color: #7c90ae; margin: 0 0 24px; }
-    .pack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
-    .pack-tile { --pack-brand: ${brand.color}; background: #0c1120; border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
-    .pack-tile::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: ${brand.color}; }
-    .pack-tile-name { font-size: 15px; font-weight: 700; color: #e8edf8; letter-spacing: -0.01em; padding-left: 8px; }
-    .pack-tile-meta { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 8px; font-size: 11px; color: #7c90ae; }
-    .pack-tile-meta .chip { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 3px 9px; border-radius: 20px; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; }
-    .pack-tile-meta .chip.live { color: #10b981; border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08); }
-    .brand-prose { max-width: 760px; margin: 48px auto 0; padding: 0 24px; color: #9eb0cc; font-size: 15px; line-height: 1.75; position: relative; z-index: 2; }
-    .brand-prose h3 { font-size: 18px; font-weight: 700; color: #e8edf8; margin: 28px 0 8px; letter-spacing: -0.01em; }
-    .brand-prose ul { padding-left: 20px; margin: 8px 0 12px; }
-    .brand-prose li { margin-bottom: 4px; }
-    .related-brands { max-width: 960px; margin: 56px auto 0; padding: 0 24px; position: relative; z-index: 2; }
-    .related-brands h2 { font-size: 14px; font-family: 'JetBrains Mono', monospace; color: #3d4f6a; text-transform: uppercase; letter-spacing: 0.12em; text-align: center; margin: 0 0 16px; font-weight: 600; }
-    .related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-    .related-card { background: #0c1120; border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 14px; text-decoration: none; text-align: center; color: #e8edf8; font-size: 13px; font-weight: 600; transition: border-color 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .related-card:hover { border-color: rgba(255,255,255,0.18); transform: translateY(-1px); }
-    .related-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .bottom-cta { max-width: 760px; margin: 56px auto 0; padding: 32px 24px; text-align: center; background: linear-gradient(135deg, #0c1120 0%, #111d3a 100%); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; position: relative; z-index: 2; }
-    .bottom-cta h2 { font-size: 22px; font-weight: 800; margin: 0 0 8px; color: #e8edf8; }
-    .bottom-cta p { font-size: 14px; color: #7c90ae; margin: 0 0 18px; }
-    .bottom-cta .brand-hero-cta { font-size: 14px; padding: 14px 28px; }
-    .trademark-note { text-align: center; margin: 40px auto 24px; padding: 0 20px; font-size: 12px; color: #3d4f6a; max-width: 720px; line-height: 1.6; position: relative; z-index: 2; }
-  </style>
-  <link rel="manifest" href="/manifest.json" />
-</head>
-<body>
-  <a href="#main-content" class="skip-to-main" style="position:absolute;left:-9999px;top:8px;z-index:9999;background:#3b82f6;color:#fff;padding:8px 16px;border-radius:8px;font-weight:700;font-size:14px;text-decoration:none;transition:left .1s" onfocus="this.style.left='16px'" onblur="this.style.left='-9999px'">Skip to main content</a>
-
-  <header class="web-header">
-    <a href="/" class="web-header-logo">
-      <img src="/src/assets/icons/favicon-96.png?v=4" alt="CertQuests" class="web-header-bolt" width="32" height="32">
-      CertQuests
-    </a>
-    <nav class="web-header-links" aria-label="Main navigation">
-      <a href="/path.html" class="web-header-link-new">Cert Quest<span class="web-header-link-pill">NEW</span></a>
-      <a href="/certifications/" aria-current="page">Certifications</a>
-      <a href="/courses/">Courses</a>
-      <a href="/careers/">Careers</a>
-    </nav>
-  </header>
-
-  <main id="main-content">
-  <section class="brand-hero">
-    <span class="eyebrow">${esc(brand.name.toUpperCase())} · ${packs.length} LIVE EXAM${packs.length > 1 ? "S" : ""}</span>
-    <div class="brand-hero-icon" aria-hidden="true">${brand.icon || "📘"}</div>
-    <h1>Pass your <span class="accent">${esc(brand.name)}</span> exam</h1>
-    <p>Free practice questions for ${esc(first?.name ?? brand.name)}, with an explanation on every answer. No signup, no paywall.</p>
-    <a href="/train.html?brand=${brand.id}" class="brand-hero-cta">&#9889; Start training free</a>
-    <div class="brand-hero-stats">
-      <div class="brand-hero-stat"><strong>${qs}+</strong><span>Questions</span></div>
-      <div class="brand-hero-stat"><strong>${packs.length}</strong><span>Live exams</span></div>
-      <div class="brand-hero-stat"><strong>100%</strong><span>Free</span></div>
-    </div>
-  </section>
-
-  <section class="brand-section">
-    <h2>${esc(brand.name)} certifications covered</h2>
-    <p class="section-sub">Click the exam to jump straight into a practice test or open its learning path.</p>
-    <div class="pack-grid">
-${packTiles}
-    </div>
-  </section>
-
-  <div class="brand-prose">
-      <h3>How these practice tests work</h3>
-      <p>Every question is multiple choice with a written explanation, so a wrong answer teaches you something instead of just costing you a point. Progress and XP are saved in your browser; the learning path turns the same bank into chapters with drills, checkpoints and a final mock exam.</p>
-      <p>Question counts grow over time — this page shows the live figure, not a target. For exam format, pricing and prerequisites, check ${esc(brand.name)}'s own certification pages: those change, and we would rather send you to the source than repeat a number that has gone stale.</p>
-${topicList}  </div>
-
-  <div class="bottom-cta">
-    <h2>Ready to practice?</h2>
-    <p>Jump into a practice test now — your progress and XP are saved locally.</p>
-    <a href="/train.html?brand=${brand.id}" class="brand-hero-cta">Start training</a>
-  </div>
-
-  <section class="related-brands">
-    <h2>Other vendors</h2>
-    <div class="related-grid">
-
-${related}
-    </div>
-  </section>
-
-  <div class="trademark-note">
-    CertQuests is an independent study tool and is not affiliated with or endorsed by ${esc(brand.name)}. All trademarks belong to their respective owners.
-  </div>
-  </main>
-
-  <footer class="web-footer">
-    <div class="web-footer-inner">
-      <div class="web-footer-links">
-        <a href="/">Home</a>
-        <a href="/certifications/">Training</a>
-        <a href="/courses/">Courses</a>
-        <a href="/news/">News</a>
-        <a href="/profile.html">My Profile</a>
-        <a href="/contact.html">Contact</a>
-        <a href="/privacy-policy.html">Privacy Policy</a>
-        <a href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">Android App</a>
-      </div>
-      <div class="web-footer-text">CertQuests &mdash; Free IT certification practice tests for ${esc(brand.name)} and more</div>
-    </div>
-  </footer>
-
-    <script src="/src/pack-picker.js?v=135" defer></script>
-<script src="/src/cq-core.js?v=135" defer></script>
-  <script src="/src/mascot-loader.js?v=135" defer></script>
-</body>
-</html>
-`;
-}
-
+/* ---------- 3. exam pages: hub, vendor pages, /exams/, /exam-changes/ ---------- */
+// All of them come from data/index.json and data/exams.json through one generator.
 {
-  const hubPath = "certifications/index.html";
-  let hub = read(hubPath);
-  let hubChanged = false;
-  for (const brand of idx.brands) {
-    const packs = (brand.packs || []).filter((p) => p.available !== false);
-    if (!packs.length) continue;
-    const page = `certifications/${brand.id}.html`;
-    if (!existsSync(r(page))) {
-      changes.push(`brand page generated: ${page}`);
-      manual.push(`${page} is generated from data/index.json — reread it and add vendor-specific copy when you can`);
-      if (!CHECK_ONLY) writeFileSync(r(page), brandPage(brand));
-    }
-    if (!hub.includes(`/certifications/${brand.id}.html`)) {
-      const card = `      <a class="cert-index-card" href="/certifications/${brand.id}.html" style="--brand-color:${brand.color}">
-        <span class="cert-index-icon">${brand.icon || "📘"}</span>
-        <div class="cert-index-brand">${esc(brand.name)}</div>
-        <div class="cert-index-meta">${packs.length} exam${packs.length > 1 ? "s" : ""}</div>
-        <p class="cert-index-desc">${esc(packs.map((p) => p.short || p.id).join(", "))}</p>
-      </a>\n`;
-      hub = hub.replace(/(\n    <\/div>\n\n    <div class="cert-index-cta-row">)/, `\n${card}$1`);
-      hubChanged = true;
-      changes.push(`hub card added for ${brand.id}`);
-    }
+  const gen = r("scripts/gen-exam-pages.js");
+  let stale = false;
+  try {
+    execFileSync("node", [gen, "--check"], { stdio: "ignore" });
+  } catch {
+    stale = true;
   }
-  if (hubChanged && !CHECK_ONLY) writeFileSync(r(hubPath), hub);
+  if (stale) {
+    changes.push("exam pages, vendor pages and sitemap-exams.xml regenerated from the data");
+    if (!CHECK_ONLY) execFileSync("node", [gen], { stdio: "inherit" });
+  }
 }
 
 /* ---------- 4. pages absent from the sitemap ---------- */
 {
   const sitemapPath = "sitemap.xml";
-  let sitemap = read(sitemapPath);
+  const sitemap = read(sitemapPath);
+  const listed = sitemap + (existsSync(r("sitemap-exams.xml")) ? read("sitemap-exams.xml") : "");
   const SKIP = new Set(["node_modules", "test", "scripts", "src", "functions", ".git", "data", ".github"]);
   const missing = [];
   const walk = (dir) => {
@@ -401,7 +144,7 @@ ${related}
       if (!e.isDirectory()) continue;
       const rel = dir === "." ? e.name : `${dir}/${e.name}`;
       if (SKIP.has(e.name) || e.name.startsWith(".")) continue;
-      if (existsSync(r(`${rel}/index.html`)) && !sitemap.includes(`/${rel}/`)) missing.push(rel);
+      if (existsSync(r(`${rel}/index.html`)) && !rel.startsWith("exams") && !listed.includes(`/${rel}/</loc>`) && !isExempt(`${rel}/index.html`)) missing.push(rel);
       walk(rel);
     }
   };
@@ -410,7 +153,7 @@ ${related}
   // nobody links and nobody lists is a page nobody reads.
   for (const brand of idx.brands) {
     const p = `certifications/${brand.id}.html`;
-    if (existsSync(r(p)) && !sitemap.includes(`/${p}`)) missing.push(p);
+    if (existsSync(r(p)) && !listed.includes(`/${p}`) && !isExempt(p)) missing.push(p);
   }
   const today = new Date().toISOString().slice(0, 10);
   const blocks = missing.map((rel) => {

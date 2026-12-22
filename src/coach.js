@@ -166,8 +166,8 @@
       tips.push({
         id: 'no-roadmap', icon: '🧭', weight: 52, vars: {},
         title: 'Set your target role',
-        text: 'Build a roadmap and I\'ll line up the right certs in order for your goal.',
-        cta: { label: 'Build my roadmap', href: '/roadmap/' }
+        text: 'Answer a few questions and see which exam fits your goal.',
+        cta: { label: 'Which exam first?', href: '/career-quiz/' }
       });
     }
 

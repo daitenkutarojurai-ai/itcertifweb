@@ -10,31 +10,31 @@
  * Bump CACHE_VERSION to invalidate clients on next visit.
  */
 
-const CACHE_VERSION = 'v149-2026-06-11-sync-backlog-v135';
+const CACHE_VERSION = 'v150-2026-12-22-reshape-v136';
 const RUNTIME_CACHE = `cq-runtime-${CACHE_VERSION}`;
 const PRECACHE      = `cq-precache-${CACHE_VERSION}`;
 
-// Critical paths to precache so the homepage works fully offline on second load
+// Precached so the main pages open offline on the second visit. Only list files that exist
+// (test/exam-pages.test.js checks it); one failed file does not block the others.
 const PRECACHE_URLS = [
   '/',
-  '/index.html',
+  '/certifications/',
+  '/exam-changes/',
   '/path.html',
   '/profile.html',
-  '/src/styles/main.css?v=135',
-  '/src/styles/desktop.css?v=135',
-  '/src/styles/home-mobile.css?v=135',
-  '/certifications/',
-  '/src/styles/path.css?v=135',
-  '/src/styles/profile.css?v=135',
-  '/src/cq-core.js?v=135',
-  '/src/path.js?v=135',
-  '/src/profile.js?v=135',
-  '/src/mascot-loader.js?v=135',
-  '/src/pack-picker.js?v=135',
-  '/src/auth.js?v=135',
-  '/src/auth-ui.js?v=135',
-  '/src/sync.js?v=135',
-  '/src/reset-password.js?v=135',
+  '/src/styles/site.css?v=136',
+  '/src/styles/main.css?v=136',
+  '/src/styles/desktop.css?v=136',
+  '/src/styles/path.css?v=136',
+  '/src/styles/profile.css?v=136',
+  '/src/cq-core.js?v=136',
+  '/src/exam.js?v=136',
+  '/src/path-progress.js?v=136',
+  '/src/path.js?v=136',
+  '/src/profile.js?v=136',
+  '/src/auth.js?v=136',
+  '/src/auth-ui.js?v=136',
+  '/src/sync.js?v=136',
   '/data/cosmetics.json',
   '/src/assets/icons/favicon-96.png?v=4',
   '/src/assets/icons/favicon-32.png?v=4',
@@ -46,7 +46,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(PRECACHE)
-      .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => undefined))
+      .then((cache) => Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
@@ -81,7 +81,7 @@ async function networkFirst(request) {
     // Only fall back to index.html for root-like navigations, not arbitrary paths
     const url = new URL(request.url);
     if (url.pathname === '/' || url.pathname === '/index.html') {
-      const fallback = await caches.match('/index.html');
+      const fallback = await caches.match('/');
       if (fallback) return fallback;
     }
     throw e;

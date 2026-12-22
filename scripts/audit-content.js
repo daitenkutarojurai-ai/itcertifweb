@@ -7,12 +7,20 @@
 //   2.  Every careers/<slug>/ page is linked from careers/index.html.
 //   3.  Every news/<slug>/ page is present in the data/news.json feed.
 //   4.  Every learning/<slug>/ page is present in data/courses.json.
-//   5.  Every public <dir>/index.html page is listed in sitemap.xml (site-wide).
-// Exit 1 on any gap so it can gate a deploy. Run: node scripts/audit-content.js
+//   5.  Every public <dir>/index.html page is listed in sitemap.xml or sitemap-exams.xml.
+// Redirect stubs and noindex pages are exempt from 2, 3, 4 and 5: they are left out on purpose.
+// --strict (used by the deploy workflow) also fails when:
+//   6.  a sitemap URL has no file, is a redirect stub, is noindex or is listed twice.
+//   7.  an internal link points to a missing page or to a redirect stub.
+//   8.  an indexable exam page breaks the index rule (scripts/lib/exam-rules.js).
+//   9.  the generated exam pages do not match the data (run: npm run gen-exams).
+// Exit 1 on any gap so it can gate a deploy. Run: node scripts/audit-content.js [--strict]
 
 const fs = require('fs');
 const path = require('path');
+const S = require('./lib/strict-audit.js');
 
+const STRICT = process.argv.includes('--strict');
 const ROOT = path.resolve(__dirname, '..');
 const r = p => path.join(ROOT, p);
 const read = p => fs.readFileSync(r(p), 'utf8');
@@ -23,8 +31,9 @@ const dirsWithIndex = base =>
 // A consolidated duplicate kept only as a meta-refresh redirect (GitHub Pages
 // ignores _redirects). It must NOT be in the news feed or sitemap — listing a
 // redirecting URL there sends Google a conflicting canonical signal.
-const isRedirectStub = rel =>
-  /<meta http-equiv="refresh"/i.test(read(`${rel}/index.html`));
+const isRedirectStub = rel => S.isStub(read(`${rel}/index.html`));
+// Pages kept out of search on purpose need no index card, feed entry or sitemap line.
+const isExempt = rel => isRedirectStub(rel) || S.isNoindex(read(`${rel}/index.html`));
 
 const problems = [];
 const report = (label, items) => {
@@ -109,7 +118,7 @@ const report = (label, items) => {
 // 2. careers dirs → careers/index.html
 {
   const html = read('careers/index.html');
-  const gap = dirsWithIndex('careers').filter(d => !html.includes(`careers/${d}/`));
+  const gap = dirsWithIndex('careers').filter(d => !html.includes(`careers/${d}/`) && !isExempt(`careers/${d}`));
   report('careers/ pages not linked from careers/index.html', gap);
 }
 
@@ -138,7 +147,7 @@ const report = (label, items) => {
 {
   const feed = JSON.parse(read('data/news.json'));
   const have = new Set(feed.articles.map(a => a.url.replace(/^\/news\//, '').replace(/\/$/, '')));
-  const gap = dirsWithIndex('news').filter(d => !have.has(d) && !isRedirectStub(`news/${d}`));
+  const gap = dirsWithIndex('news').filter(d => !have.has(d) && !isExempt(`news/${d}`));
   report('news/ pages not present in data/news.json feed', gap);
   const stubsInFeed = dirsWithIndex('news').filter(d => have.has(d) && isRedirectStub(`news/${d}`));
   report('Redirect-stub news pages still listed in data/news.json', stubsInFeed);
@@ -162,13 +171,13 @@ const report = (label, items) => {
 // 4. learning dirs → data/courses.json
 {
   const courses = read('data/courses.json');
-  const gap = dirsWithIndex('learning').filter(d => !courses.includes(d));
+  const gap = dirsWithIndex('learning').filter(d => !courses.includes(d) && !isExempt(`learning/${d}`));
   report('learning/ pages not present in data/courses.json', gap);
 }
 
-// 5. every public <dir>/index.html page → sitemap.xml (site-wide)
+// 5. every public <dir>/index.html page → sitemap.xml or sitemap-exams.xml
 {
-  const sitemap = read('sitemap.xml');
+  const sitemap = ['sitemap.xml', 'sitemap-exams.xml'].filter(f => fs.existsSync(r(f))).map(read).join('\n');
   const SKIP = new Set(['node_modules', 'test', 'scripts', 'src', 'functions', '.git', 'data', '.github']);
   const gap = [], stubsInSitemap = [];
   const walk = dir => {
@@ -179,18 +188,31 @@ const report = (label, items) => {
       if (fs.existsSync(r(`${rel}/index.html`))) {
         const listed = sitemap.includes(`/${rel}/</loc>`);
         if (isRedirectStub(rel)) { if (listed) stubsInSitemap.push(rel); }
-        else if (!sitemap.includes(`/${rel}/`)) gap.push(rel);
+        else if (!listed && !isExempt(rel)) gap.push(rel);
       }
       walk(rel);
     }
   };
   walk('.');
-  report('Pages missing from sitemap.xml', gap);
-  report('Redirect-stub pages still listed in sitemap.xml', stubsInSitemap);
+  report('Pages missing from the sitemaps', gap);
+  report('Redirect-stub pages still listed in a sitemap', stubsInSitemap);
+}
+
+// 6–9. strict mode
+if (STRICT) {
+  report('Sitemap URLs that should not be there', S.sitemapProblems(ROOT));
+  report('Internal links to a missing page or a redirect stub', S.linkProblems(ROOT));
+  if (!fs.existsSync(r('data/exams.json'))) report('Exam data', ['data/exams.json is missing']);
+  else {
+    const { files, model } = require('./gen-exam-pages.js').build();
+    report('Indexable exam pages that break the index rule', S.examPageProblems(ROOT, model.exams));
+    report('Generated exam pages out of date (run: npm run gen-exams)',
+      Object.keys(files).filter(f => !fs.existsSync(r(f)) || read(f) !== files[f]));
+  }
 }
 
 if (problems.length) {
   console.error('Content wiring audit FAILED:\n\n' + problems.join('\n\n'));
   process.exit(1);
 }
-console.log('Content audit passed — packs, careers, news, learning, and sitemap are in sync; all question banks valid.');
+console.log((STRICT ? 'Strict content audit' : 'Content audit') + ' passed — packs, careers, news, learning, and sitemap are in sync; all question banks valid.');

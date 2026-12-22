@@ -5,7 +5,7 @@
  * path node today → +20 XP. Resets at local midnight (we use the
  * date string YYYY-MM-DD as the key).
  *
- * Injects a small banner at the top of the homepage and /path.html
+ * Injects a small banner at the top of /path.html (the list of paths only)
  * showing quest state + progress.
  *
  * Listens for `cq:session-complete` events with mode starting with
@@ -137,31 +137,6 @@
         if (pp.get('pack')) return;
       } catch (_) {}
       inject(pathHost); return;
-    }
-    /* Certification brand pages: inject above the pack grid so users see
-       today's quest before scanning the exam list. The brand-section is
-       the second <section> on every certifications/<brand>.html page. */
-    var brandSection = document.querySelector('section.brand-section');
-    if (brandSection) {
-      var wrap = document.createElement('div');
-      wrap.className = 'cq-daily-banner-host';
-      wrap.style.maxWidth = '960px';
-      wrap.style.margin = '0 auto 18px';
-      wrap.style.padding = '0 24px';
-      brandSection.parentNode.insertBefore(wrap, brandSection);
-      inject(wrap);
-      return;
-    }
-    /* Homepage: prepend after the onboarding-zone (or just inside main) */
-    var ob = document.getElementById('onboarding-mount');
-    if (ob && ob.parentNode) {
-      var wrap = document.createElement('div');
-      wrap.className = 'cq-daily-banner-host';
-      wrap.style.maxWidth = '720px';
-      wrap.style.margin = '0 auto';
-      wrap.style.padding = '0 18px';
-      ob.parentNode.insertBefore(wrap, ob);
-      inject(wrap);
     }
   });
 

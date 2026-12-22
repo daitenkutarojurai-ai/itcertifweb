@@ -3,7 +3,7 @@
  *
  * Why JS-injected: there are 70+ HTML files. Editing each one's header
  * markup is brittle. This script finds the existing `.web-header`, drops
- * in a hamburger button (visible only on phones via desktop.css), and
+ * in a hamburger button (visible only on phones, see site.css), and
  * builds a slide-in drawer with site-wide navigation.
  *
  * Idempotent: safe to load twice.
@@ -51,72 +51,19 @@
           '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>' +
         '</button>' +
         '<button type="button" class="mobile-menu-auth" id="cq-mobile-auth" hidden>' +
-          '<span class="mobile-menu-emoji" aria-hidden="true">👤</span>' +
           '<span class="mobile-menu-auth-label">Sign in</span>' +
         '</button>' +
-        '<div class="mobile-menu-eyebrow">Explore</div>' +
-        '<a href="/">' +
-          '<span class="mobile-menu-emoji">🏠</span>Home' +
-        '</a>' +
-        '<a href="/path.html" class="mobile-menu-new">' +
-          '<span class="mobile-menu-emoji">🗺️</span>Cert Quest' +
-          '<span class="mobile-menu-pill">NEW</span>' +
-        '</a>' +
-        '<a href="/certifications/">' +
-          '<span class="mobile-menu-emoji">🏅</span>Certifications' +
-        '</a>' +
-        '<a href="/tech-universe/">' +
-          '<span class="mobile-menu-emoji">🌌</span>Tech Universe' +
-        '</a>' +
-        '<a href="/careers/">' +
-          '<span class="mobile-menu-emoji">🚀</span>Careers' +
-        '</a>' +
-        '<a href="/interview/">' +
-          '<span class="mobile-menu-emoji">🎤</span>Interview prep' +
-        '</a>' +
-        '<a href="/jobs/">' +
-          '<span class="mobile-menu-emoji">🎯</span>Job Match' +
-        '</a>' +
-        '<a href="/labs/">' +
-          '<span class="mobile-menu-emoji">🧪</span>Hands-on Labs' +
-        '</a>' +
-        '<a href="/courses/">' +
-          '<span class="mobile-menu-emoji">📚</span>Free courses' +
-        '</a>' +
-        '<a href="/cheatsheets/">' +
-          '<span class="mobile-menu-emoji">📋</span>Cheatsheets' +
-        '</a>' +
-        '<a href="/exam-radar/">' +
-          '<span class="mobile-menu-emoji">📡</span>Exam Radar' +
-        '</a>' +
-        '<a href="/leaderboard/">' +
-          '<span class="mobile-menu-emoji">🏆</span>Leaderboard' +
-        '</a>' +
-        '<a href="/guilds/">' +
-          '<span class="mobile-menu-emoji">🛡️</span>Guilds' +
-        '</a>' +
-        '<a href="/challenges/">' +
-          '<span class="mobile-menu-emoji">⚡</span>Challenges' +
-        '</a>' +
-        '<a href="/community/">' +
-          '<span class="mobile-menu-emoji">👥</span>Community' +
-        '</a>' +
-        '<a href="/study-groups/">' +
-          '<span class="mobile-menu-emoji">📓</span>Study groups' +
-        '</a>' +
-        '<a href="/news/">' +
-          '<span class="mobile-menu-emoji">💡</span>Pro tips' +
-        '</a>' +
-        '<a href="/profile.html">' +
-          '<span class="mobile-menu-emoji">👤</span>Profile' +
-        '</a>' +
+        '<a href="/certifications/">Exams</a>' +
+        '<a href="/exam-changes/">Exam changes</a>' +
+        '<a href="/learning/">Courses</a>' +
+        '<a href="/careers/">Careers</a>' +
         '<div class="mobile-menu-divider"></div>' +
-        '<a href="/contact.html">' +
-          '<span class="mobile-menu-emoji">✉️</span>Contact' +
-        '</a>' +
-        '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">' +
-          '<span class="mobile-menu-emoji">📱</span>Get the app' +
-        '</a>' +
+        '<a href="/news/">Stories</a>' +
+        '<a href="/cheatsheets/">Cheatsheets</a>' +
+        '<a href="/study-planner/">Study planner</a>' +
+        '<a href="/profile.html">My progress</a>' +
+        '<a href="/contact.html">Contact</a>' +
+        '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">Android app</a>' +
       '</nav>';
     document.body.appendChild(menu);
 
@@ -133,6 +80,8 @@
     var backId = null;
     function open() {
       menu.hidden = false;
+      syncMobileAuth();
+      menu.querySelector('.mobile-menu-close').focus();
       btn.setAttribute('aria-expanded', 'true');
       prevOverflow = document.body.style.overflow || '';
       document.body.style.overflow = 'hidden';
@@ -142,7 +91,9 @@
     }
     function close(fromBack) {
       if (menu.hidden) return;
+      var hadFocus = menu.contains(document.activeElement);
       menu.hidden = true;
+      if (hadFocus) btn.focus();
       btn.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = prevOverflow;
       if (!fromBack && backId != null && window.cqBack) {
@@ -158,7 +109,16 @@
       var link = e.target.closest('a[href]');
       if (link && !link.classList.contains('mobile-menu-auth')) close();
     });
-    document.addEventListener('keydown', function (e) { if (!menu.hidden && e.key === 'Escape') close(); });
+    document.addEventListener('keydown', function (e) {
+      if (menu.hidden) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      /* Keep the keyboard inside the open drawer. */
+      var items = Array.prototype.filter.call(menu.querySelectorAll('button, a[href]'), function (x) { return x.offsetParent !== null; });
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
 
     /* ── Sticky header scrolled-state toggle ── */
     var scrollTicking = false;
@@ -184,23 +144,34 @@
     var authBtn = menu.querySelector('#cq-mobile-auth');
     function syncMobileAuth() {
       if (!authBtn) return;
-      authBtn.hidden = false;
+      /* No sign-in script on this page: no button that does nothing. */
+      authBtn.hidden = !document.getElementById('cq-auth-chip');
       var label = authBtn.querySelector('.mobile-menu-auth-label');
       var user = window.cqAuth && window.cqAuth.getUser && window.cqAuth.getUser();
       if (user) {
         var name = (user.user_metadata && (user.user_metadata.username || user.user_metadata.name))
           || (user.email && user.email.split('@')[0]) || 'You';
         authBtn.classList.add('is-signed-in');
-        if (label) label.textContent = name + ' · account';
+        if (label) label.textContent = 'Account: ' + name;
       } else {
         authBtn.classList.remove('is-signed-in');
         if (label) label.textContent = 'Sign in';
       }
     }
     authBtn && authBtn.addEventListener('click', function () {
-      close();
       var chip = document.getElementById('cq-auth-chip');
-      if (chip) chip.click();
+      var waits = backId != null && !!window.cqBack;
+      var done = false;
+      function openAuth() { if (done) return; done = true; if (chip) chip.click(); }
+      /* Closing the drawer goes back one history entry, a moment later. The sign-in window
+         adds its own entry, so it must open after that: otherwise closing the window would
+         leave the page. */
+      if (waits) {
+        window.addEventListener('popstate', function () { setTimeout(openAuth, 0); }, { once: true });
+        setTimeout(openAuth, 400);
+      }
+      close();
+      if (!waits) openAuth();
     });
     syncMobileAuth();
     window.addEventListener('cq:auth-changed', syncMobileAuth);

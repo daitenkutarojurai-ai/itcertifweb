@@ -183,25 +183,33 @@
     });
   }
 
+  /* The plan saved by the old roadmap page. Shown only to people who have one. */
   function renderRoadmap() {
     var host = $('profile-roadmap');
     if (!host) return;
+    var section = $('profile-roadmap-section');
     var sub = $('roadmap-sub');
     var state = window.cqRoadmap ? window.cqRoadmap.get() : { certs: [] };
-    var certs = state.certs || [];
-    if (!certs.length) {
-      if (sub) sub.textContent = '';
-      host.innerHTML = '<p class="profile-laurels-empty">Pas encore de roadmap. <a href="/roadmap/" style="color:#60a5fa;text-decoration:none">Crée la tienne →</a></p>';
-      return;
-    }
+    var certs = (state.certs || []).filter(function (c) { return c && c.id; });
+    if (section) section.hidden = !certs.length;
+    if (!certs.length) { host.innerHTML = ''; return; }
     var laurels = {};
     try { (JSON.parse(localStorage.getItem('cq-laurels-v1') || '[]') || []).forEach(function (x) { if (x && x.packId) laurels[x.packId] = 1; }); } catch (_) {}
-    var done = certs.filter(function (c) { return laurels[c.id] || c.done; }).length;
+    var isDone = function (c) { return !!(laurels[c.id] || c.done); };
+    var done = certs.filter(isDone).length;
     var pct = Math.round(done / certs.length * 100);
-    if (sub) sub.textContent = done + ' / ' + certs.length + ' terminées';
-    host.innerHTML =
-      '<div class="profile-milestone-bar" style="margin:4px 0 12px"><div class="profile-milestone-bar-fill" style="width:' + pct + '%"></div></div>' +
-      '<a href="/roadmap/" style="display:inline-block;font-family:\'Space Grotesk\',sans-serif;font-weight:700;font-size:13.5px;color:#34d399;text-decoration:none">Ouvrir ma roadmap →</a>';
+    if (sub) sub.textContent = done + ' of ' + certs.length + ' done';
+    host.innerHTML = '<div class="profile-milestone-bar" style="margin:4px 0 12px"><div class="profile-milestone-bar-fill" style="width:' + pct + '%"></div></div><ul class="profile-plan"></ul>';
+    var list = host.querySelector('ul');
+    certs.forEach(function (c) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = '/path.html?pack=' + encodeURIComponent(c.id);
+      a.textContent = String(c.id).replace(/-/g, ' ').toUpperCase();
+      li.appendChild(a);
+      if (isDone(c)) li.appendChild(document.createTextNode(' done'));
+      list.appendChild(li);
+    });
   }
 
   function renderChallenges() {
@@ -217,7 +225,7 @@
     if (sub) sub.textContent = doneCount + ' / ' + active.length + ' done this week';
     host.innerHTML = active.map(function (c) {
       var pct = c.target ? Math.min(100, Math.round((c.progress || 0) / c.target * 100)) : 0;
-      return '<a class="profile-challenge' + (c.completed ? ' is-done' : '') + '" href="/challenges/">' +
+      return '<div class="profile-challenge' + (c.completed ? ' is-done' : '') + '">' +
         '<div class="profile-challenge-icon" aria-hidden="true">' + esc(c.icon) + '</div>' +
         '<div class="profile-challenge-body">' +
           '<div class="profile-challenge-top">' +
@@ -227,7 +235,7 @@
           '<div class="profile-milestone-bar"><div class="profile-milestone-bar-fill" style="width:' + pct + '%"></div></div>' +
           '<div class="profile-challenge-prog">' + (c.progress || 0) + ' / ' + c.target + '</div>' +
         '</div>' +
-      '</a>';
+      '</div>';
     }).join('');
     if (section) section.hidden = false;
   }
@@ -518,29 +526,10 @@
         sync.textContent = ready ? '✓ Synced to cloud' : 'Syncing…';
       }
       loadLeaderboardOptIn();
-      loadGuild();
     } else {
       anon.hidden = false;
       signed.hidden = true;
       usernameRow.hidden = true;
-    }
-  }
-
-  /* ── Guild chip (Phase 7.3) — current guild + rank for the signed-in user */
-  async function loadGuild() {
-    var row = $('profile-guild-row');
-    var badge = $('profile-guild-badge');
-    var link = $('profile-guild-link');
-    if (!row || !badge || !window.cqAuth || !window.cqAuth._client) return;
-    try {
-      var r = await window.cqAuth._client.rpc('get_my_guild');
-      if (r.error || !r.data || !r.data.length) { row.hidden = true; return; }
-      var g = r.data[0];
-      badge.textContent = '🛡️ ' + g.tag + ' · ' + g.name + ' · #' + g.rank;
-      if (link) link.href = '/guilds/?g=' + encodeURIComponent(g.slug);
-      row.hidden = false;
-    } catch (e) {
-      if (window.cqDbg) window.cqDbg('[cq-profile] guild load failed:', e.message);
     }
   }
 
