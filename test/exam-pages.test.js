@@ -32,6 +32,7 @@ test('index rule: a complete record passes, each broken part fails', () => {
   assert.match(bad({ last_day: '2026-01-01' }), /status is retired/);
   assert.match(bad({ status_source: null }), /not confirmed/);
   assert.match(bad({ status_source: { url: 'https://blog.example.com', official: true, checked_on: DATE } }), /not confirmed/);
+  assert.match(bad({ bank_version: 'v1.0' }), /written for v1\.0/);
   assert.match(bad({}, ccna.slice(0, 39)), /only 39 questions/);
   assert.match(bad({ static_questions: statics(19) }), /only 19 static/);
   assert.match(bad({ static_questions: statics(20, 'https://blog.example.com/a') }), /official/);
@@ -85,7 +86,7 @@ test('generator: an exam that ended is never shown as live', () => {
 });
 
 function assertNoFalseLive(file, html, names) {
-  for (const m of html.matchAll(/<(li|tr)\b[^>]*data-find[\s\S]*?<\/\1>/g)) {
+  for (const m of html.replace(/<span class="nobr">([^<]*)<\/span>/g, '$1').matchAll(/<(li|tr)\b[^>]*data-find[\s\S]*?<\/\1>/g)) {
     if (names.some((n) => m[0].includes(`>${n}<`))) assert.doesNotMatch(m[0], /st-(live|changing)/, `${file}: retired exam shown as live`);
   }
 }

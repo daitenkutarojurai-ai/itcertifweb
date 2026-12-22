@@ -5,6 +5,7 @@
  *  a) the exam can still be booked, confirmed on a vendor page (URL and date recorded)
  *  b) the bank holds at least 40 questions
  *  c) at least 20 static questions, each with an official source URL and a checked_on date
+ *  c2) the bank was written for the version that can be booked (bank_version, when recorded)
  *  d) no static question gives itself away (comments inside options, clearly longer right answer)
  */
 const MIN_BANK = 40;
@@ -68,6 +69,7 @@ function indexProblems(rec, bank, today) {
   if (st !== 'live' && st !== 'changing') out.push(`status is ${st}`);
   const src = rec.status_source || {};
   if (!src.url || !src.official || !isOfficial(src.url) || !ISO.test(src.checked_on || '')) out.push('status not confirmed on a vendor page');
+  if (rec.bank_version && rec.bank_version !== rec.version) out.push(`questions were written for ${rec.bank_version}, not ${rec.version}`);
   if (bank.length < MIN_BANK) out.push(`only ${bank.length} questions in the bank`);
   const p = printable(rec, bank);
   const official = p.filter((s) => isOfficial(s.source_url));

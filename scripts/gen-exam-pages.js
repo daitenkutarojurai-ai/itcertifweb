@@ -84,6 +84,8 @@ const title = (rec) => {
   const extra = rec.code && !rec.name.includes(rec.code) ? ` ${rec.code}` : '';
   return rec.name + extra;
 };
+/** Escaped text in which exam codes (SY0-701, 350-401) never break across lines. */
+const codes = (s) => esc(s).replace(/\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+\b/g, '<span class="nobr">$&</span>');
 const packTitle = (p) => (p.rec ? title(p.rec) : p.name);
 const practiceUrl = (id, mode) => `/train.html?pack=${encodeURIComponent(id)}&amp;mode=${mode}`;
 const checkedOn = (rec) => (rec && rec.status_source && rec.status_source.checked_on) || null;
@@ -93,8 +95,8 @@ function replacement(v, m) {
   if (v == null || v === '') return '';
   const key = typeof v === 'object' ? v.slug || v.pack_id : String(v);
   const rec = m.bySlug.get(key) || m.data.exams.find((e) => e.pack_id === key);
-  if (rec) return rec.exam_page ? `<a href="/exams/${rec.slug}/">${esc(title(rec))}</a>` : esc(title(rec));
-  return esc(label(v));
+  if (rec) return rec.exam_page ? `<a href="/exams/${rec.slug}/">${codes(title(rec))}</a>` : codes(title(rec));
+  return codes(label(v));
 }
 
 /* ── Version rail ────────────────────────────────────────────────────── */
@@ -127,18 +129,26 @@ function dateText(rec, status, today) {
   else if (status === 'live') parts.push('No last day found');
   else if (status === 'changing') parts.push('Last day not confirmed');
   else parts.push('Status not confirmed');
-  if (next && status !== 'retired') parts.push(next.start ? `${esc(next.name)} ${next.start <= today ? 'started' : 'starts'} ${time(next.start)}` : `Next: ${esc(next.name)}`);
+  if (next && status !== 'retired') parts.push(next.start ? `${codes(next.name)} ${next.start <= today ? 'started' : 'starts'} ${time(next.start)}` : `Next: ${codes(next.name)}`);
   return parts.join('. ') + soft;
 }
 
 function railRow(rec, status, m, ax, o) {
-  const name = esc(title(rec));
+  const name = codes(title(rec));
   const href = o.link === false ? null : rec.exam_page ? `/exams/${rec.slug}/` : null;
   const next = nextVersion(rec);
   const cur = esc(label(rec.version) || rec.code || '');
   const s = rec.starts_on ? ax.pos(rec.starts_on) : 0;
   const bars = [];
-  const bar = (cls, from, to, text) => bars.push(`<span class="vr-bar ${cls}" style="--s:${from};--e:${to}">${text ? `<span>${text}</span>` : ''}</span>`);
+  const nowAt = ax.pos(m.today);
+  // A label needs room: none on a bar shorter than a seventh of the axis (the dates are written beside it).
+  // On a bar that starts before today, the label starts after the today line.
+  const bar = (cls, from, to, text) => {
+    const a = parseFloat(from), b = to === 'var(--now)' ? nowAt : parseFloat(to);
+    const fits = text && b - a >= 14;
+    const pad = fits && cls === 'vr-next' && a < nowAt ? ` style="padding-left:calc(${pc(((nowAt - a) * 100) / (b - a))} + 8px)"` : '';
+    bars.push(`<span class="vr-bar ${cls}" style="--s:${from};--e:${to}">${fits ? `<span${pad}>${text}</span>` : ''}</span>`);
+  };
   if (status === 'retired') {
     if (rec.last_day && ax.pos(rec.last_day) > 0) bar('vr-over', pc(s), pc(ax.pos(rec.last_day)), '');
   } else if (status === 'live' || status === 'changing') {
@@ -234,7 +244,8 @@ function statusSentence(rec, status, m) {
   const soft = official ? '' : ' This is reported by other sites and not confirmed by the vendor.';
   if (status === 'retired') return `This exam is over${rec.last_day ? `: the last day was ${time(rec.last_day)}` : ''}.${rec.replaced_by ? ` It was replaced by ${replacement(rec.replaced_by, m)}.` : ''}${soft}`;
   if (status === 'unknown') return 'We have not confirmed yet whether this exam can still be booked.';
-  let s = v ? `These questions cover ${esc(v)}.` : '';
+  const old = rec.bank_version && rec.bank_version !== rec.version ? esc(rec.bank_version) : '';
+  let s = old ? `The version you can book is ${esc(v)}. These questions were written for ${old}, the version before it, so newer topics are missing.` : v ? `These questions cover ${esc(v)}.` : '';
   if (rec.last_day) s += ` The last day to take it is ${time(rec.last_day)}.`;
   if (next) s += next.start ? ` ${esc(next.name)} ${next.start <= m.today ? 'started' : 'starts'} on ${time(next.start)}.` : ` The next version is ${esc(next.name)}.`;
   if (rec.last_day || next) s += soft;
@@ -251,7 +262,7 @@ function examPage(e, m) {
   const next = [
     exists(rec.course) && `<li><a href="${rec.course}">Free ${esc(rec.name)} course</a></li>`,
     pack.pathId && `<li><a href="/path.html?pack=${pack.pathId}">Study step by step</a></li>`,
-    `<li><a href="/study-planner/">Plan your study time</a></li>`,
+    `<li><a href="/study-planner/?pack=${encodeURIComponent(pack.id)}">Plan your study time</a></li>`,
     exists(rec.compare) && `<li><a href="${rec.compare}">Compare it with another exam</a></li>`,
     '<li><a href="/exam-changes/">See which exams are changing</a></li>',
   ].filter(Boolean);
@@ -337,8 +348,8 @@ function listTable(packs, m, { over = false, caption }) {
     const links = [`<a href="${practiceUrl(p.id, 'quick')}">Quick quiz</a>`, `<a href="${practiceUrl(p.id, 'full')}">Full exam</a>`, p.pathId && `<a href="/path.html?pack=${p.pathId}">Step by step</a>`].filter(Boolean).join(' ');
     const ends = p.status === 'changing' && p.rec.last_day ? ` <span class="nowrap">until ${time(p.rec.last_day)}</span>` : '';
     return over
-      ? `            <tr data-find="${findKeys(p)}"><th scope="row"><a href="${url}">${esc(packTitle(p))}</a></th><td data-l="Status">${statusCell(p)}</td><td data-l="Last day">${last}</td><td data-l="Replaced by">${replacement(p.rec.replaced_by, m) || '<span class="muted">Not recorded</span>'}</td></tr>`
-      : `            <tr data-find="${findKeys(p)}"><th scope="row"><a href="${url}">${esc(packTitle(p))}</a></th><td data-l="Status">${statusCell(p)}${ends}</td><td data-l="Questions" class="n">${num(p.count)}</td><td class="row-links" data-l="Practise">${links}</td></tr>`;
+      ? `            <tr data-find="${findKeys(p)}"><th scope="row"><a href="${url}">${codes(packTitle(p))}</a></th><td data-l="Status">${statusCell(p)}</td><td data-l="Last day">${last}</td><td data-l="Replaced by">${replacement(p.rec.replaced_by, m) || '<span class="muted">Not recorded</span>'}</td></tr>`
+      : `            <tr data-find="${findKeys(p)}"><th scope="row"><a href="${url}">${codes(packTitle(p))}</a></th><td data-l="Status">${statusCell(p)}${ends}</td><td data-l="Questions" class="n">${num(p.count)}</td><td class="row-links" data-l="Practise">${links}</td></tr>`;
   }).join('\n');
   return `        <table class="list list-exams">
           <caption>${caption}</caption>
@@ -385,7 +396,7 @@ function hubPage(m) {
   const groups = m.vendors.map((v) => `      <section class="vendor" aria-labelledby="v-${v.id}">
         <h2 id="v-${v.id}"><a href="/certifications/${v.id}.html">${esc(v.name)}</a></h2>
         <ul class="exam-list">
-${[...v.packs].sort(sortPacks).map((p) => `          <li data-find="${findKeys(p)}"><a href="${p.exam ? p.exam.url : practiceUrl(p.id, 'quick')}">${esc(packTitle(p))}</a> <span class="ex-meta">${statusCell(p)}${p.rec && p.rec.last_day ? ` <span>${p.status === 'retired' ? 'ended' : 'until'} ${time(p.rec.last_day)}</span>` : ''} <span>${plural(p.count, 'question')}</span></span></li>`).join('\n')}
+${[...v.packs].sort(sortPacks).map((p) => `          <li data-find="${findKeys(p)}"><a href="${p.exam ? p.exam.url : practiceUrl(p.id, 'quick')}">${codes(packTitle(p))}</a> <span class="ex-meta">${statusCell(p)}${p.rec && p.rec.last_day ? ` <span>${p.status === 'retired' ? 'ended' : 'until'} ${time(p.rec.last_day)}</span>` : ''} <span>${plural(p.count, 'question')}</span></span></li>`).join('\n')}
         </ul>
       </section>`).join('\n');
   const main = `    <div class="wrap">
@@ -498,5 +509,5 @@ function main() {
   if (check && changed.length) { console.error(`Out of date: ${changed.join(', ')}\nRun: node scripts/gen-exam-pages.js`); process.exit(1); }
 }
 
-module.exports = { build, loadModel, renderRail, axis, title, INDEXED_VENDORS };
+module.exports = { build, loadModel, renderRail, questionBlock, factsTable, axis, title, codes, day, time, num, plural, practiceUrl, packTitle, sortPacks, STATUS, INDEXED_VENDORS };
 if (require.main === module) main();
