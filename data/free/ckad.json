@@ -5,21 +5,21 @@
     "vendor": "CNCF",
     "version": "1.1.0",
     "question_count": 61,
-    "last_updated": "2026-06-09",
+    "last_updated": "2026-12-22",
     "notes": "hardening pass (2026-06-09): all 61 questions reworked — distractors made plausible (no truncations, no fake terms), correct-answer position balanced (~15 per index), correct answer is no longer consistently the longest, each explanation now states WHY the correct answer is right AND briefly why each distractor is wrong. Replaces the previous batch-1 partial pass."
   },
   "questions": [
     {
       "id": "ckad-001",
-      "question": "A Pod contains a main application container and a second container that ships logs to a centralised logging backend. The two containers share the same network namespace and filesystem. Which multi-container Pod design pattern does this represent?",
+      "question": "A second container in a pod sends the logs of the main application to a central system and runs next to it all the time. What is this container called?",
       "options": [
-        "Init container — runs to completion before any application container starts in the Pod",
-        "Adapter — translates the main container's output into another format the consumer expects",
-        "Ambassador — proxies the main container's outbound connections to a remote endpoint",
-        "Sidecar — companion container that augments the main app with helper functionality"
+        "Init container",
+        "Ephemeral container",
+        "Static pod",
+        "Sidecar container"
       ],
       "correct": 3,
-      "explanation": "Sidecar describes a helper container that runs alongside the main app in the same Pod, sharing its network and storage, to extend it without modification — log shippers, metrics agents, certificate rotators, and service-mesh proxies all use this pattern. Ambassador is specifically for proxying outbound traffic (e.g., a database connection proxy). Adapter normalises or reformats the main container's output for downstream consumers. Init containers run sequentially before the main containers start; they cannot run concurrently like a log shipper does.",
+      "explanation": "Sidecar containers run along with the main application container in the same pod and extend it, for example with logging or monitoring. Init containers run before the application starts and then end.",
       "tags": [
         "multi-container",
         "sidecar",
@@ -32,15 +32,15 @@
     },
     {
       "id": "ckad-002",
-      "question": "A developer needs to ensure that a database is reachable before the main application container starts. The check should run once and exit successfully before the application Pod begins. Which Kubernetes feature is BEST suited for this?",
+      "question": "The main container must not start before a database is reachable. Which feature do you use?",
       "options": [
-        "Sidecar container that polls the database and signals readiness via a shared file",
-        "Liveness probe targeting the database endpoint from the application container",
-        "Readiness probe on the main application container against the database port",
-        "Init container that polls the database and exits 0 once a TCP connection succeeds"
+        "A sidecar container",
+        "A liveness probe",
+        "A resource quota",
+        "An init container"
       ],
       "correct": 3,
-      "explanation": "Init containers run sequentially before any application container starts and must exit 0 before the Pod proceeds — the idiomatic way to express a hard dependency on an external resource being ready. Liveness probes only run after the container has already started, so they cannot gate startup. Readiness probes affect Service endpoint inclusion, not container start order. A sidecar runs concurrently with the main container, not before it.",
+      "explanation": "Init containers run to completion before the app containers are started. An init container can wait until the database answers. A liveness probe only checks a container that is already running.",
       "tags": [
         "init-containers",
         "pod-design",
@@ -55,10 +55,10 @@
       "id": "ckad-003",
       "question": "A developer runs `kubectl get pods` on a new Deployment and sees a Pod stuck with status `Init:0/2`. The Pod has two init containers configured before the main app containers start. What does this status indicate?",
       "options": [
-        "Both init containers completed and zero of the main application containers have started yet",
-        "Zero of the two init containers have completed successfully so far",
-        "The Pod has been admitted but the scheduler has not yet bound it to a node",
-        "Two init containers are running in parallel; the slash counter tracks liveness probe successes"
+        "All init containers have completed",
+        "None of the two init containers has completed",
+        "The pod has no node yet",
+        "Two containers run at the same time"
       ],
       "correct": 1,
       "explanation": "`Init:X/Y` reports the number of init containers that have completed successfully out of the total — `Init:0/2` means zero of two are done, so the first init container is still running or pending. Main containers never appear in this counter (they would show as `PodInitializing` or `Running`). Init containers run sequentially, not in parallel. An unscheduled Pod shows `Pending` with no node assignment, not an `Init:` status.",
@@ -73,15 +73,15 @@
     },
     {
       "id": "ckad-004",
-      "question": "A developer needs to run a batch process that completes 10 items in total, running 3 tasks in parallel at any time. Which Job spec fields control this behaviour?",
+      "question": "A Job should process ten items, with three pods at the same time. Which fields do you set?",
       "options": [
-        "spec.replicas: 10 and spec.maxSurge: 3 (Deployment-style fields)",
-        "spec.completions: 3 and spec.parallelism: 10 (total then parallelism)",
-        "spec.activeDeadlineSeconds: 10 and spec.backoffLimit: 3 (timeout fields)",
-        "spec.completions: 10 and spec.parallelism: 3 (total then parallelism)"
+        "replicas: 10 and maxSurge: 3",
+        "completions: 3 and parallelism: 10",
+        "activeDeadlineSeconds: 10 and backoffLimit: 3",
+        "completions: 10 and parallelism: 3"
       ],
       "correct": 3,
-      "explanation": "`spec.completions` is the total number of successful Pod completions required (10); `spec.parallelism` caps how many Pods may run concurrently (3). The first option swaps the two values. `replicas`/`maxSurge` are Deployment fields, not valid on Jobs. `activeDeadlineSeconds` is a wall-clock timeout (seconds, not items) and `backoffLimit` is a retry cap after failure — neither controls work distribution.",
+      "explanation": "The field completions is the number of pods that must end successfully, and parallelism is the number of pods that may run at the same time. The fields replicas and maxSurge belong to a Deployment.",
       "tags": [
         "jobs",
         "parallelism",
@@ -95,15 +95,15 @@
     },
     {
       "id": "ckad-005",
-      "question": "A developer needs to run a database cleanup script every night at 2:30 AM. Which Kubernetes resource should be used, and what schedule string is correct?",
+      "question": "A script should run every night at 2:30. What do you create?",
       "options": [
-        "CronJob with spec.schedule: '30 2 * * *' (minute then hour, daily)",
-        "Job with spec.schedule: '30 2 * * *' (Job objects accept cron schedules)",
-        "DaemonSet with spec.updateStrategy.rollingUpdate.scheduledTime: '02:30'",
-        "CronJob with spec.schedule: '2:30 * * * *' (using HH:MM in the first field)"
+        "A CronJob with the schedule '30 2 * * *'",
+        "A Job with the schedule '30 2 * * *'",
+        "A DaemonSet with a timer",
+        "A CronJob with the schedule '2 30 * * *'"
       ],
       "correct": 0,
-      "explanation": "CronJob uses the standard 5-field cron syntax `minute hour day-of-month month day-of-week`, so '30 2 * * *' means 02:30 every day. DaemonSets are not schedule-driven — they place one Pod per node, and there is no `scheduledTime` field. The '2:30 * * * *' form is invalid: the first field is a single integer (minute), not HH:MM. Jobs are one-shot resources and do not have a `schedule` field; you wrap them in a CronJob to get recurrence.",
+      "explanation": "A CronJob creates Jobs on a repeating schedule. In the cron syntax, the first field is the minute and the second one the hour. A Job has no schedule and runs once.",
       "tags": [
         "cronjob",
         "scheduling",
@@ -116,15 +116,15 @@
     },
     {
       "id": "ckad-006",
-      "question": "A developer wants a privileged monitoring agent Pod to run on every node in the cluster, including nodes added in the future. Which workload resource ensures one Pod per node automatically?",
+      "question": "A monitoring agent must run on every node, also on nodes that are added later. Which resource do you use?",
       "options": [
-        "Deployment with spec.replicas equal to the current node count in the cluster",
-        "ReplicaSet with manually authored node-affinity rules pinning each replica to a node",
-        "DaemonSet — schedules exactly one Pod on every existing and newly joined node",
-        "StatefulSet with replicas equal to the node count and a per-host nodeSelector"
+        "Deployment",
+        "ReplicaSet",
+        "DaemonSet",
+        "StatefulSet"
       ],
       "correct": 2,
-      "explanation": "A DaemonSet automatically schedules one copy of a Pod on every node and reacts to nodes joining or leaving — the idiomatic fit for log collectors, monitoring agents, CNI plugins, and storage drivers. A ReplicaSet with hand-authored affinity does not adapt to new nodes. A StatefulSet provides ordered, named replicas with stable storage — that does not map to 'one per node'. A Deployment with a fixed replica count cannot guarantee per-node placement and will not scale up when new nodes join.",
+      "explanation": "A DaemonSet ensures that all or some nodes run a copy of a pod. When a node is added to the cluster, it gets a pod as well. A Deployment has a fixed number of replicas, whatever the number of nodes is.",
       "tags": [
         "daemonset",
         "node-management",
@@ -137,15 +137,15 @@
     },
     {
       "id": "ckad-007",
-      "question": "An application runs 5 replicas in a Deployment. During a rolling update, the developer wants at least 4 Pods always running and no more than 7 Pods at any one time. Which settings achieve this?",
+      "question": "A Deployment has five replicas. During an update, at least four pods must be available, and at most seven pods may exist. Which settings are right?",
       "options": [
         "maxSurge: 7 and maxUnavailable: 4",
         "maxSurge: 2 and maxUnavailable: 1",
         "maxSurge: 0 and maxUnavailable: 1",
-        "minReadySeconds: 4 and maxSurge: 2"
+        "maxSurge: 1 and maxUnavailable: 2"
       ],
       "correct": 1,
-      "explanation": "With 5 replicas, `maxUnavailable: 1` guarantees at least 4 running (5 − 1) and `maxSurge: 2` caps total Pods at 7 (5 + 2). `minReadySeconds` is a delay before a new Pod counts as available — not a Pod-count control. The third option (surge 7, unavailable 4) describes maximums of 12 total and as few as 1 running, far outside the requested envelope. `maxSurge: 0, maxUnavailable: 1` keeps total at 5 max — surge is needed to exceed the desired count.",
+      "explanation": "The field maxUnavailable: 1 keeps at least 5 - 1 = 4 pods available, and maxSurge: 2 allows up to 5 + 2 = 7 pods. Both fields belong to the RollingUpdate strategy.",
       "tags": [
         "deployment",
         "rolling-update",
@@ -159,15 +159,15 @@
     },
     {
       "id": "ckad-008",
-      "question": "A new application version has a problem and the team wants to revert to the previous revision after inspecting history. Which kubectl command sequence performs this?",
+      "question": "A new version of a Deployment has an error. How do you return to the previous version?",
       "options": [
-        "kubectl rollout status deployment/app then kubectl rollout pause deployment/app",
-        "kubectl describe deployment app then kubectl delete deployment app and reapply",
-        "kubectl rollout history deployment/app then kubectl rollout undo deployment/app",
-        "kubectl get deploy -o yaml then kubectl apply -f previous-version.yaml"
+        "With kubectl rollout pause",
+        "With kubectl rollout status",
+        "With kubectl rollout undo",
+        "With kubectl rollout restart"
       ],
       "correct": 2,
-      "explanation": "`kubectl rollout history` lists the Deployment's revisions and change-causes; `kubectl rollout undo` rolls back to the previous revision (or `--to-revision=N` for a specific one). Deleting and recreating the Deployment causes downtime and loses the controller's revision history. `kubectl rollout pause` halts further rollouts — it does not roll back. Capturing the live YAML and reapplying skips the controller's revision machinery and is fragile: you have no record of the prior ReplicaSet image/template.",
+      "explanation": "kubectl rollout undo returns to the previous revision, or to a certain one with --to-revision. The revisions are listed by kubectl rollout history. A restart would start the same faulty version again.",
       "tags": [
         "deployment",
         "rollout",
@@ -181,15 +181,15 @@
     },
     {
       "id": "ckad-009",
-      "question": "A developer wants to deploy an application using a Helm chart from the `bitnami` repository. Which sequence of commands correctly adds the repository and installs the chart?",
+      "question": "A chart is in a repository that Helm does not know yet. Which commands install it?",
       "options": [
-        "helm search bitnami/nginx then helm deploy my-release using the chart name",
-        "helm repo add bitnami <url> then helm install my-release bitnami/nginx",
-        "kubectl apply -f https://charts.bitnami.com/bitnami/nginx then helm list the releases",
-        "helm fetch bitnami/nginx then helm install nginx ./nginx from the unpacked directory"
+        "helm search and helm deploy",
+        "helm repo add and helm install",
+        "kubectl apply with the address of the chart",
+        "helm create and helm test"
       ],
       "correct": 1,
-      "explanation": "Helm workflow: `helm repo add <name> <url>` registers the repository, optionally `helm repo update` refreshes the index, then `helm install <release> <repo>/<chart>` deploys it. `helm fetch` only downloads a chart tarball — useful for offline inspection, not a normal install. `helm deploy` is not a Helm command. `kubectl apply` against a chart URL would attempt to apply a raw YAML — Helm charts are templated archives, not single manifests, so this fails.",
+      "explanation": "You add the repository with helm repo add and then install the chart with helm install, a release name and the name of the chart. helm create makes a new chart of your own.",
       "tags": [
         "helm",
         "package-manager",
@@ -202,15 +202,15 @@
     },
     {
       "id": "ckad-010",
-      "question": "A Helm release was just upgraded to v2.0 of a chart and the new version has a critical bug. The developer needs to immediately revert to the previous chart version. Which command performs this?",
+      "question": "An upgrade of a Helm release was not successful. Which command restores an earlier revision?",
       "options": [
-        "kubectl rollout undo deployment/<name> (use the Deployment controller)",
-        "helm install <release-name> <old-chart> (reinstall the older chart)",
-        "helm rollback <release-name> <revision>",
-        "helm upgrade <release-name> <chart> --version previous"
+        "helm uninstall",
+        "helm template",
+        "helm rollback",
+        "helm pull"
       ],
       "correct": 2,
-      "explanation": "`helm rollback <release> <revision>` reverts a release to a recorded revision (find revisions with `helm history <release>`). `helm install` against an existing release name fails with 'cannot re-use a name'. `kubectl rollout undo` only rolls back a single Deployment object — a Helm chart usually owns several resources, so this leaves Services, ConfigMaps, CRDs, and other objects on the new version. `--version previous` is not a real flag; you must supply an explicit chart version string.",
+      "explanation": "helm rollback rolls a release back to a previous revision. The first argument is the name of the release, the second one the revision. helm uninstall would remove the release.",
       "tags": [
         "helm",
         "rollback",
@@ -225,10 +225,10 @@
       "id": "ckad-011",
       "question": "A Pod's liveness probe keeps failing, causing the container to restart repeatedly. The application takes 60 seconds to initialise before it can serve health-check requests. How should the probe be configured to avoid premature restarts?",
       "options": [
-        "Replace the livenessProbe with a readinessProbe so startup failures do not cause restarts",
-        "Set restartPolicy: Never on the Pod so the failing probe does not trigger a restart",
-        "Remove the livenessProbe at startup and reapply it once the application is ready",
-        "Set initialDelaySeconds: 60 on the livenessProbe so checks begin after warm-up"
+        "Replace the liveness probe with a label",
+        "Set the restart policy to Never",
+        "Delete the probe during each start",
+        "Give the application more time before the first check"
       ],
       "correct": 3,
       "explanation": "`initialDelaySeconds` delays the first liveness check until after the app has had time to start — the simplest fix for slow startup. (A `startupProbe` is the more flexible Kubernetes-1.18+ pattern.) `restartPolicy: Never` defeats the purpose of liveness probes and breaks self-healing. A readiness probe only removes the Pod from Service endpoints — the app is still not 'live' and other probes that DO restart could still fire. Mutating the Pod spec after startup is not how Kubernetes manifests work; you cannot patch a probe back in mid-lifecycle.",
@@ -244,15 +244,15 @@
     },
     {
       "id": "ckad-012",
-      "question": "A developer configures a readiness probe and a liveness probe on the same container. What is the functional difference between them in Kubernetes?",
+      "question": "What is the difference between a liveness probe and a readiness probe?",
       "options": [
-        "Liveness probes restart the container on failure; readiness probes drop the Pod from Service endpoints without restarting",
-        "They are functionally identical — both restart the container when failing",
-        "Liveness probes only run once at startup, while readiness probes run continuously",
-        "Readiness probes restart the container on failure; liveness probes remove the Pod from Service endpoints"
+        "Liveness: restart of the container. Readiness: traffic to the pod",
+        "There is no difference, only the names differ",
+        "Liveness: only at the start. Readiness: only at the end",
+        "Liveness: traffic to the pod. Readiness: restart of the container"
       ],
       "correct": 0,
-      "explanation": "Liveness failures cause the kubelet to kill and restart the container (use it for deadlock detection). Readiness failures take the Pod out of every Service's Endpoints list so no traffic is routed, but no restart happens (use it for transient unavailability such as loading data). The first option swaps the two roles. Liveness probes run continuously per `periodSeconds`, not only at startup — that is the job of `startupProbe`. They are clearly not identical: only one restarts the container.",
+      "explanation": "If a liveness probe fails repeatedly, the kubelet restarts the container. If a readiness probe fails, the pod gets no traffic from Services, but the container continues to run.",
       "tags": [
         "liveness-probe",
         "readiness-probe",
@@ -265,15 +265,15 @@
     },
     {
       "id": "ckad-013",
-      "question": "A developer needs to retrieve the logs from a crashed container (the previous instance, not the currently running one) in a Pod named `api`. Which kubectl command is correct?",
+      "question": "A container has crashed and was started again. How do you see the logs of the crashed instance?",
       "options": [
         "kubectl logs api --previous",
-        "kubectl logs api --crashed",
-        "kubectl describe pod api | grep logs",
-        "kubectl get logs api -o previous"
+        "kubectl logs api --follow",
+        "kubectl describe pod api",
+        "kubectl logs api --tail=1"
       ],
       "correct": 0,
-      "explanation": "`kubectl logs <pod> --previous` (`-p`) returns logs from the terminated container instance — essential for diagnosing CrashLoopBackOff where the current container is already restarting. `--crashed` is not a real flag. `kubectl get logs` is not a valid kubectl subcommand (logs is its own verb). `kubectl describe pod` lists events and restart counts but does not stream log content from the prior instance.",
+      "explanation": "With --previous, kubectl logs prints the logs of the previous instance of the container. The option --follow streams the logs of the current one, and --tail limits the number of lines.",
       "tags": [
         "kubectl-logs",
         "debugging",
@@ -286,15 +286,15 @@
     },
     {
       "id": "ckad-014",
-      "question": "A developer wants to open an interactive bash shell inside a running container called `web` in a Pod named `frontend`. Which command achieves this?",
+      "question": "How do you open a shell in the container web of the pod frontend?",
       "options": [
-        "kubectl debug frontend --image=web -- /bin/bash",
+        "kubectl logs frontend -c web -f",
         "kubectl attach frontend -c web",
-        "kubectl exec -it frontend -c web -- /bin/bash",
-        "kubectl run frontend --image=web --command -- /bin/bash"
+        "kubectl exec -it frontend -c web -- /bin/sh",
+        "kubectl run frontend --image=web -- /bin/sh"
       ],
       "correct": 2,
-      "explanation": "`kubectl exec -it <pod> -c <container> -- <cmd>` opens an interactive TTY in the named container of an existing Pod. `kubectl run` would create a brand new Pod, not target the running one. `kubectl debug` injects an ephemeral debug container — useful when the target image has no shell, but heavier than what was asked. `kubectl attach` connects to the container's existing stdin/stdout (PID 1) — it does not spawn a new shell process.",
+      "explanation": "kubectl exec executes a command in a container. The options -it connect your terminal, and -c selects the container. kubectl attach connects to the process that is already running, and kubectl run creates a new pod.",
       "tags": [
         "kubectl-exec",
         "debugging",
@@ -307,15 +307,15 @@
     },
     {
       "id": "ckad-015",
-      "question": "A container repeatedly fails with OOMKilled (exit code 137). What is MOST likely causing this, and what is the fix?",
+      "question": "A container ends again and again with the reason OOMKilled. What is the cause, and what helps?",
       "options": [
-        "The liveness probe is misconfigured and is sending SIGKILL to the container",
-        "The container exceeded its memory limit; raise resources.limits.memory or reduce app memory usage",
-        "The Pod's CPU limit is too low, so the OOM killer is firing; raise the CPU limit",
-        "The container image is corrupt; pull a fresh image"
+        "The liveness probe is wrong; change its path",
+        "The memory limit was exceeded; raise it or use less memory",
+        "The CPU limit is too low; raise it",
+        "The image is damaged; pull it again"
       ],
       "correct": 1,
-      "explanation": "Exit 137 = 128 + 9 (SIGKILL). When a container's RSS exceeds its `resources.limits.memory`, the kernel OOM killer terminates the process — the fix is either to raise the limit or shrink the app's memory footprint. CPU pressure causes throttling (CFS), not OOMKill. A corrupted image would surface as ErrImagePull/ImagePullBackOff, not a runtime OOMKill. Failing liveness probes restart the container with exit code 143 (SIGTERM-then-SIGKILL on grace timeout) but the Pod status reason would be `Error` or `Completed`, not `OOMKilled`.",
+      "explanation": "The container used more memory than its limit allows, and the kernel terminated it. A higher limit or a lower consumption solves the problem. A CPU limit only throttles the container.",
       "tags": [
         "resource-limits",
         "oomkilled",
@@ -329,15 +329,15 @@
     },
     {
       "id": "ckad-016",
-      "question": "A developer creates a ConfigMap with two keys: `APP_ENV=production` and `LOG_LEVEL=info`. How should the Pod spec be written to inject BOTH values as environment variables in one declaration?",
+      "question": "All keys of a ConfigMap should be environment variables in a container, with one entry in the manifest. What do you use?",
       "options": [
-        "Mount the ConfigMap as a volume at /etc/config and read files from that path",
-        "Use envFrom with configMapRef pointing to the ConfigMap name",
-        "Use env with `value` set to the ConfigMap name",
-        "Use valueFrom.secretKeyRef for each ConfigMap key"
+        "A volume with the ConfigMap",
+        "envFrom with configMapRef",
+        "env with a fixed value",
+        "envFrom with secretRef"
       ],
       "correct": 1,
-      "explanation": "`envFrom: [{configMapRef: {name: my-cm}}]` injects every key in the ConfigMap as an environment variable in a single block — exactly what was asked. `env` with a literal `value` of the ConfigMap name would only set one variable to the string 'my-cm', not pull any keys. `secretKeyRef` references Secret keys, not ConfigMap keys (`configMapKeyRef` does the per-key form). Mounting as a volume exposes the keys as files on disk, not as environment variables.",
+      "explanation": "With envFrom, all data of a ConfigMap is defined as environment variables. The keys become the names of the variables. The entry secretRef does the same for a Secret.",
       "tags": [
         "configmap",
         "environment-variables",
@@ -350,15 +350,15 @@
     },
     {
       "id": "ckad-017",
-      "question": "A developer needs an application to read a configuration file at `/etc/app/config.yaml`. The content is stored in a ConfigMap. Which approach mounts the ConfigMap so the file appears at that path?",
+      "question": "An application reads its settings from a file. The content is in a ConfigMap. How does the file get into the container?",
       "options": [
-        "Inline the YAML in spec.containers.env.value and have the application parse it from the environment at startup",
-        "Use spec.volumes with a configMap source and a volumeMount that projects the key as /etc/app/config.yaml",
-        "Mount a hostPath volume that points to a node-local copy of /etc/app/config.yaml",
-        "Use envFrom.configMapRef so each ConfigMap key becomes an environment variable that the application can read at runtime"
+        "With envFrom in the container",
+        "With a configMap volume and a volumeMount",
+        "With a label on the pod",
+        "With an annotation on the ConfigMap"
       ],
       "correct": 1,
-      "explanation": "ConfigMap-backed volumes project each ConfigMap key as a file under `mountPath`; `items` lets you map a specific key (e.g., `config.yaml`) to a specific filename. Inlining YAML as an env var is fragile (length limits, escape pain) and gives the app a string, not a file. `envFrom` exposes keys as environment variables, not files. `hostPath` couples the Pod to a node-local file, breaks portability and rescheduling, and is a security risk.",
+      "explanation": "A ConfigMap can be mounted as a volume. Each key becomes a file in the directory of the volumeMount. With envFrom, the values would be environment variables, not files.",
       "tags": [
         "configmap",
         "volume-mount",
@@ -371,15 +371,15 @@
     },
     {
       "id": "ckad-018",
-      "question": "A developer creates a Kubernetes Secret to store a database password. Running `kubectl get secret db-secret -o yaml` shows the password as a string of garbled-looking characters. What is the correct explanation?",
+      "question": "The values of a Secret look unreadable in the output of kubectl get secret -o yaml. Why?",
       "options": [
-        "The password is encrypted with AES-256 and can only be decrypted with the cluster master key",
-        "The value is stored as a TLS certificate, which is why it looks like a long random string",
-        "The password is hashed with SHA-256 and cannot be recovered from the stored value",
-        "The password is Base64-encoded, not encrypted — anyone with read access can decode it"
+        "They are encrypted with AES",
+        "They are TLS certificates",
+        "They are hashed with SHA-256",
+        "They are encoded with Base64"
       ],
       "correct": 3,
-      "explanation": "Secret values are Base64-encoded in the YAML for safe transport of binary bytes — `echo '...' | base64 -d` recovers the original. They are not encrypted by default; real protection comes from RBAC, encryption-at-rest in etcd, or an external secret manager. The Secret here is type `Opaque` (or `generic`), not `kubernetes.io/tls`. Hashing would make the value unrecoverable by the consuming Pod, defeating the purpose. There is no built-in 'cluster master key' AES-256 wrapping unless the operator explicitly enabled encryption-at-rest providers.",
+      "explanation": "The values in the field data of a Secret are Base64 strings. This is an encoding and no encryption: everybody can decode it. By default, Secrets are stored unencrypted in etcd.",
       "tags": [
         "secrets",
         "base64",
@@ -394,10 +394,10 @@
       "id": "ckad-019",
       "question": "A developer needs to pass a database password stored in a Kubernetes Secret as an environment variable `DB_PASSWORD` inside a container. Which Pod spec snippet achieves this?",
       "options": [
-        "env: [{name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: db-secret, key: password}}}]",
-        "env: [{name: DB_PASSWORD, value: my-secret}] — inline the literal Secret name as the env value",
-        "volumes: [{secret: {secretName: db-secret, key: password}}]",
-        "envFrom: [{secretRef: {name: DB_PASSWORD}}] — inject every key from the Secret named DB_PASSWORD"
+        "env with valueFrom and secretKeyRef",
+        "env with the name of the Secret as value",
+        "A volume with the name DB_PASSWORD",
+        "envFrom with configMapRef"
       ],
       "correct": 0,
       "explanation": "`valueFrom.secretKeyRef` pulls a single Secret key into a named environment variable — the precise way to expose one secret as one env var. The volume form (`volumes:`) projects Secret data onto the filesystem, not as env vars (and `key` is not a valid field at that level). `value: my-secret` would set the literal string 'my-secret', not the Secret's contents. `envFrom.secretRef` injects every key from a Secret named `DB_PASSWORD` (clearly not the intent — DB_PASSWORD is the env var name, not the Secret name).",
@@ -413,15 +413,15 @@
     },
     {
       "id": "ckad-020",
-      "question": "A Pod needs to call the Kubernetes API server to list other Pods in the same namespace. Which Kubernetes object provides the identity that authorises this access?",
+      "question": "A pod must read other pods through the Kubernetes API. Which object gives the pod its identity for this?",
       "options": [
-        "A ClusterRoleBinding whose subject is set to the Pod's hostname or fully qualified DNS name in the cluster",
-        "An imagePullSecret referenced from the Pod's `imagePullSecrets:` field for registry authentication only",
-        "A ServiceAccount bound to a Role (or ClusterRole) granting the required verbs on Pods",
-        "A NetworkPolicy allowing egress from the Pod to the API server"
+        "A ConfigMap",
+        "An image pull secret",
+        "A ServiceAccount",
+        "A NetworkPolicy"
       ],
       "correct": 2,
-      "explanation": "Every Pod runs as a ServiceAccount whose token is mounted in the container; the API server authenticates that token and RBAC authorises requests via Roles/RoleBindings (or ClusterRoles/ClusterRoleBindings). To list Pods in a namespace you bind a Role with `verbs: [get, list]` on `pods` to the Pod's SA. ImagePullSecrets only authenticate to container registries. RBAC subjects are users, groups, or ServiceAccounts — not Pod hostnames. NetworkPolicy controls L3/L4 connectivity, not API authorisation; a Pod can reach the API and still be denied by RBAC.",
+      "explanation": "A ServiceAccount provides a distinct identity in the cluster, which pods can use. The permissions are granted with a Role or ClusterRole and a binding to this ServiceAccount.",
       "tags": [
         "serviceaccount",
         "rbac",
@@ -435,15 +435,15 @@
     },
     {
       "id": "ckad-021",
-      "question": "A developer wants to prevent a container from running as root and ensure it cannot escalate privileges. Which SecurityContext fields should be set?",
+      "question": "A container must not run as root and must not gain more privileges. Which fields do you set in the security context?",
       "options": [
-        "securityContext.runAsNonRoot: true together with allowPrivilegeEscalation: false",
-        "securityContext.privileged: false on the container, leaving other defaults in place",
-        "spec.hostPID: false and spec.hostNetwork: false at the Pod level",
-        "securityContext.runAsUser: 0 with readOnlyRootFilesystem: true"
+        "runAsNonRoot: true and allowPrivilegeEscalation: false",
+        "privileged: true and runAsUser: 1000",
+        "hostPID: false and hostNetwork: true",
+        "runAsUser: 0 and readOnlyRootFilesystem: true"
       ],
       "correct": 0,
-      "explanation": "`runAsNonRoot: true` makes the kubelet refuse to start the container if the image would resolve to UID 0; `allowPrivilegeEscalation: false` sets the `no_new_privs` bit, blocking setuid binaries and `sudo` from gaining capabilities. `privileged: false` is already the default — setting it explicitly does not prevent UID 0 or setuid escalation. `runAsUser: 0` runs the container AS root, the opposite of the goal. The Pod-level host-namespace fields control host namespace sharing, not the container's UID or escalation behaviour.",
+      "explanation": "The field allowPrivilegeEscalation controls whether a process can gain more privileges than its parent process. With runAsNonRoot: true, the container does not start if it would run as root. The user ID 0 is root.",
       "tags": [
         "security-context",
         "runasnonroot",
@@ -456,15 +456,15 @@
     },
     {
       "id": "ckad-022",
-      "question": "A developer sets `resources.requests.cpu: 250m` and `resources.limits.cpu: 500m` on a container. What happens if the container's CPU usage consistently hits 500m?",
+      "question": "A container permanently wants more CPU than its limit allows. What happens?",
       "options": [
-        "The container is killed and restarted (the CPU equivalent of OOMKilled)",
-        "The Pod is evicted from the node by the kubelet",
-        "The container is live-migrated to a node with more available CPU",
-        "The container is CPU-throttled by the kernel CFS bandwidth controller and keeps running"
+        "It is terminated and restarted",
+        "The pod is evicted",
+        "The pod moves to another node",
+        "It is throttled"
       ],
       "correct": 3,
-      "explanation": "CPU limits are enforced by the Linux Completely Fair Scheduler's bandwidth control — when a container reaches its quota in a scheduling period it is throttled, not killed. There is no built-in live-migration for Pods (the Pod object cannot move between nodes mid-execution). Eviction is driven by node-pressure conditions (memory, disk, PIDs), not by hitting a CPU limit. There is no 'CPU OOMKill'; exceeding memory limits kills the container, exceeding CPU limits only slows it down.",
+      "explanation": "CPU limits are enforced by CPU throttling: the kernel restricts the access to the CPU. The container continues to run, but more slowly. Only too much memory can lead to its termination.",
       "tags": [
         "resource-limits",
         "cpu-throttling",
@@ -477,15 +477,15 @@
     },
     {
       "id": "ckad-023",
-      "question": "A developer creates a ClusterIP Service named `api-service` in namespace `backend`. A Pod in namespace `frontend` needs to reach it. Which DNS name resolves to this Service from the frontend namespace?",
+      "question": "A pod in another namespace wants to reach the Service api-service in the namespace backend. Which name is right?",
       "options": [
-        "api-service.backend.svc.cluster.local — full FQDN for a Service in the backend namespace",
-        "api-service alone — works from any namespace via the cluster search domain",
-        "api-service.backend.cluster.local — drop the `svc` segment from the FQDN",
-        "backend.api-service.svc.cluster.local — namespace must come first"
+        "api-service.backend.svc.cluster.local",
+        "api-service",
+        "backend.svc.api-service.local",
+        "cluster.local.backend.api-service"
       ],
       "correct": 0,
-      "explanation": "Kubernetes DNS follows `<service>.<namespace>.svc.<cluster-domain>`, so `api-service.backend.svc.cluster.local` is correct from any namespace. The first option reverses service and namespace. The second drops the `svc` segment, which is required (Services live under `svc`, Pods under `pod`). The bare name `api-service` only resolves from inside the `backend` namespace because the search domain prepends the caller's namespace.",
+      "explanation": "The full DNS name of a Service consists of its name, the namespace, svc and the domain of the cluster. The short name api-service works only for pods in the same namespace.",
       "tags": [
         "services",
         "dns",
@@ -499,15 +499,15 @@
     },
     {
       "id": "ckad-024",
-      "question": "A developer creates a Service of type NodePort for a web application. Which statement CORRECTLY describes how this Service works?",
+      "question": "What does a Service of the type NodePort do?",
       "options": [
-        "NodePort requires a cloud load balancer to route external traffic to the Pods",
-        "NodePort routes traffic only to Pods that happen to run on the node receiving the request",
-        "NodePort is identical to ClusterIP and is only reachable from inside the cluster",
-        "NodePort exposes the Service on a static port on every node's IP, forwarding to the backing Pods"
+        "It needs a load balancer of a cloud provider",
+        "It works only for pods on the same node",
+        "It is reachable only from within the cluster",
+        "It opens a static port on the address of each node"
       ],
       "correct": 3,
-      "explanation": "NodePort allocates a port (default range 30000–32767) on every node; kube-proxy forwards traffic from `<NodeIP>:<NodePort>` to a backing Pod, regardless of which node the Pod runs on. ClusterIP is internal-only — that is the contrast NodePort exists to bridge. By default kube-proxy load-balances across all Pods cluster-wide (you only get node-local routing if you set `externalTrafficPolicy: Local`). LoadBalancer is the type that depends on a cloud LB; NodePort works on its own and is often the building block used under a LoadBalancer.",
+      "explanation": "A NodePort Service exposes the Service on the IP address of each node at a static port. The type LoadBalancer uses an external load balancer, and ClusterIP is reachable only from within the cluster.",
       "tags": [
         "services",
         "nodeport",
@@ -521,15 +521,15 @@
     },
     {
       "id": "ckad-025",
-      "question": "A developer has two applications — `frontend` on path `/` and `api` on path `/api` — both needing to be reachable via a single external hostname. Which Kubernetes resource handles HTTP path-based routing to multiple backend Services?",
+      "question": "Requests for / should go to one Service and requests for /api to another one, under the same host name. Which resource do you use?",
       "options": [
-        "An ExternalName Service pointing simultaneously at both backend application names",
-        "An Ingress whose path rules send `/` to the frontend Service and `/api` to the api Service",
-        "Two LoadBalancer Services, each fronting a separate path-routing rule",
-        "A NodePort Service with multiple port mappings, one per application backend"
+        "An ExternalName Service",
+        "An Ingress",
+        "A NetworkPolicy",
+        "A headless Service"
       ],
       "correct": 1,
-      "explanation": "An Ingress defines L7 (HTTP/HTTPS) host- and path-based routing rules and is consumed by an Ingress Controller that programs an external load balancer or reverse proxy — exactly the right tool for fan-out by path under one hostname. Two LoadBalancer Services cost two external IPs and cannot share a hostname/path scheme without separate DNS. ExternalName is a single DNS CNAME — it cannot fan out or do path matching. NodePort exposes Services on TCP ports per node; it has no notion of HTTP paths.",
+      "explanation": "An Ingress maps HTTP and HTTPS routes from outside the cluster to Services, for example depending on the path or the host name. An Ingress controller must be running. A NetworkPolicy only allows or blocks connections.",
       "tags": [
         "ingress",
         "path-routing",
@@ -543,15 +543,15 @@
     },
     {
       "id": "ckad-026",
-      "question": "A developer needs to restrict traffic so that only Pods labelled `app=frontend` can reach Pods labelled `app=database`. All other traffic to the database Pods should be blocked. Which resource enforces this?",
+      "question": "Only pods with the label app=frontend may connect to the database pods. What do you create?",
       "options": [
-        "A ResourceQuota limiting how many connections non-frontend namespaces may open",
-        "A ClusterIP Service with session-affinity rules that pin frontend to database",
-        "A NetworkPolicy on the database Pods allowing ingress only from app=frontend Pods",
-        "An Ingress with a whitelist annotation naming the frontend application Pods"
+        "A ResourceQuota",
+        "A Service with session affinity",
+        "A NetworkPolicy",
+        "An Ingress"
       ],
       "correct": 2,
-      "explanation": "A NetworkPolicy with `podSelector: {matchLabels: {app: database}}`, `policyTypes: [Ingress]`, and `ingress.from.podSelector: {matchLabels: {app: frontend}}` is the canonical pattern; once a NetworkPolicy selects a Pod, all non-matching traffic is denied. Ingress is for L7 HTTP routing into the cluster, not Pod-to-Pod policy. ResourceQuota caps API object counts and aggregate resource usage in a namespace — it does not control L4 connectivity. Service session affinity sticks a client to a backend Pod; it does not gate which clients are allowed.",
+      "explanation": "A NetworkPolicy defines which connections are allowed for the selected pods. As soon as a policy selects the database pods for ingress, only the allowed sources can connect. The network plugin must support it.",
       "tags": [
         "networkpolicy",
         "ingress",
@@ -565,15 +565,15 @@
     },
     {
       "id": "ckad-027",
-      "question": "A developer applies a NetworkPolicy with `spec.podSelector: {}` (empty selector) and `policyTypes: [Ingress]` with no `ingress` rules. What effect does this have?",
+      "question": "A NetworkPolicy has an empty podSelector, the policy type Ingress and no rules. What is the effect in its namespace?",
       "options": [
-        "All Pods in the namespace are completely isolated from ingress traffic (default-deny ingress)",
-        "Kubernetes rejects the manifest as invalid because no ingress rules are listed",
-        "All Pods in the namespace allow all ingress traffic because the selector matches everything",
-        "Only Pods without any labels are affected by this policy"
+        "All incoming traffic to the pods is blocked",
+        "The manifest is invalid",
+        "All incoming traffic is allowed",
+        "Only pods without labels are affected"
       ],
       "correct": 0,
-      "explanation": "An empty `podSelector` matches every Pod in the namespace; `policyTypes: [Ingress]` with an empty (omitted) `ingress` list means 'apply an ingress policy that allows nothing' — the canonical default-deny pattern. Kubernetes accepts the manifest; an empty ingress list is valid and deliberate. The empty selector matches all Pods regardless of labels. The 'allow all' interpretation reverses the semantics: empty rules deny, not permit.",
+      "explanation": "An empty podSelector selects all pods in the namespace. Without ingress rules, no incoming traffic is allowed: this is the default policy to deny all ingress traffic. Outgoing traffic is not affected.",
       "tags": [
         "networkpolicy",
         "default-deny",
@@ -586,15 +586,15 @@
     },
     {
       "id": "ckad-028",
-      "question": "A StatefulSet is used instead of a Deployment for a database application. Which characteristic of StatefulSets makes them appropriate for stateful workloads like databases?",
+      "question": "Why is a StatefulSet better for a database than a Deployment?",
       "options": [
-        "StatefulSets only run on dedicated nodes, preventing resource contention",
-        "StatefulSets automatically back up their PersistentVolumes on an hourly schedule",
-        "StatefulSets automatically create database schemas on first boot",
-        "StatefulSets give each Pod a stable identity, ordered startup, and persistent per-Pod storage"
+        "It runs only on dedicated nodes",
+        "It creates backups automatically",
+        "It creates the tables of the database",
+        "It gives each pod a stable identity"
       ],
       "correct": 3,
-      "explanation": "StatefulSets guarantee stable Pod names (`db-0`, `db-1`...) and stable DNS hostnames via the headless Service, ordered deployment/scaling/termination, and per-Pod PersistentVolumeClaims that follow the Pod across rescheduling — the four properties stateful systems need. They do not pin to dedicated nodes; that is the job of taints, affinity, or DaemonSets. They have no built-in concept of application schemas — that is application bootstrap logic. There is no automatic PV backup; snapshots come from `VolumeSnapshot` or external backup tooling.",
+      "explanation": "A StatefulSet maintains a sticky identity for each of its pods, with stable names and persistent storage, and it creates and deletes the pods in order. Backups are not part of its functions.",
       "tags": [
         "statefulset",
         "stable-identity",
@@ -607,15 +607,15 @@
     },
     {
       "id": "ckad-029",
-      "question": "A developer creates a PersistentVolumeClaim (PVC) and mounts it in a Pod. If the Pod is deleted and a new Pod is created referencing the same PVC, what happens to the data?",
+      "question": "A pod with a PersistentVolumeClaim is deleted, and a new pod uses the same claim. What happens to the data?",
       "options": [
-        "The data only persists if the new Pod is scheduled on the same node as the original",
-        "The data is deleted with the Pod, because the volume lifecycle is tied to the Pod",
-        "The data persists because the PVC and its bound PV have a lifecycle independent of any Pod",
-        "The data is automatically snapshotted and must be restored manually before reuse"
+        "The data is kept only on the same node",
+        "The data is deleted with the pod",
+        "The data is still there in the new pod",
+        "The data must be restored from a snapshot"
       ],
       "correct": 2,
-      "explanation": "PVCs and their bound PersistentVolumes outlive Pods — when a new Pod references the same PVC, it mounts the same underlying volume and sees the same data. There is no automatic snapshotting or restore step in normal PVC use. Same-node placement is not required for networked storage classes (it does matter for `local` volumes, but that is a special case, not the general rule). The Pod-tied lifecycle describes `emptyDir`, not PVCs.",
+      "explanation": "A PersistentVolume has a lifecycle that is independent of any single pod. As long as the claim exists, a new pod can use the same data. An emptyDir volume, however, would be deleted with the pod.",
       "tags": [
         "persistentvolumeclaim",
         "storage",
@@ -628,15 +628,15 @@
     },
     {
       "id": "ckad-030",
-      "question": "A developer needs temporary scratch space shared between two containers in the same Pod. The data does NOT need to persist after the Pod is deleted. Which volume type is appropriate?",
+      "question": "Two containers of a pod need a common directory for temporary files. Which volume type is right?",
       "options": [
-        "configMap — exposes ConfigMap keys as files inside the container filesystem",
-        "emptyDir — created when the Pod is assigned and removed when the Pod is deleted",
-        "hostPath — mounts a directory from the underlying node's filesystem",
-        "PersistentVolumeClaim — provides storage that survives Pod restarts and deletion"
+        "configMap",
+        "emptyDir",
+        "secret",
+        "persistentVolumeClaim"
       ],
       "correct": 1,
-      "explanation": "`emptyDir` is created empty when the Pod lands on a node, is writable by every container in the Pod, and is deleted with the Pod — exactly the asked-for semantics. `hostPath` ties the data to one node, is a portability and security risk, and outlives the Pod. PVCs provide durable storage, which contradicts 'does not need to persist'. ConfigMap volumes are read-only configuration projections, not scratch space.",
+      "explanation": "An emptyDir volume is initially empty, and all containers in the pod can read and write the same files. It is deleted permanently when the pod is removed from the node.",
       "tags": [
         "emptydir",
         "ephemeral-volumes",
@@ -653,9 +653,9 @@
       "question": "A developer wants to run a temporary Pod with an nginx image, get an interactive shell, and have the Pod automatically deleted on exit. Which kubectl command achieves this?",
       "options": [
         "kubectl run test --image=nginx --rm -it -- /bin/bash",
-        "kubectl apply -f pod.yaml with the --prune flag",
-        "kubectl create pod test --image=nginx --restart=Never",
-        "kubectl run test --image=nginx --restart=Always so the Pod keeps restarting after exit"
+        "kubectl apply -f pod.yaml --prune",
+        "kubectl create deployment test --image=nginx",
+        "kubectl run test --image=nginx --restart=Always"
       ],
       "correct": 0,
       "explanation": "`kubectl run --rm -it` creates a Pod, attaches stdin/TTY, and deletes the Pod when the command exits — the canonical throwaway-Pod pattern with `busybox`, `nginx`, `netshoot`, etc. `kubectl apply --prune` is for declarative reconciliation of resources by label, not for ephemeral interactive Pods. `kubectl create pod` is not a valid subcommand — `create` does not take `pod` as a noun (use `kubectl run` instead). `restart=Always` creates a Deployment-backed Pod that never exits cleanly, the opposite of throwaway.",
@@ -672,15 +672,15 @@
     },
     {
       "id": "ckad-032",
-      "question": "A developer uses `kubectl port-forward` to access a service running inside a Kubernetes cluster from their local machine. Which statement accurately describes how this works?",
+      "question": "What does kubectl port-forward do?",
       "options": [
-        "It requires the target Pod to have externalTrafficPolicy: Local configured first",
-        "It provisions a temporary NodePort on a random API server port to expose the target",
-        "It edits the cluster firewall rules so the target Service becomes reachable externally",
-        "It tunnels a local port to a Pod port through the Kubernetes API server"
+        "It creates a load balancer",
+        "It opens a port on each node",
+        "It changes the firewall of the cluster",
+        "It connects a local port to a port of a pod"
       ],
       "correct": 3,
-      "explanation": "`kubectl port-forward` opens a TCP tunnel from your local port through the kube-apiserver (and kubelet's SPDY/WebSocket channel) to the Pod's port — no Service, NodePort, or firewall change is needed; the connection is authenticated by your kubeconfig. No NodePort is created. The cluster firewall is not modified — that would defeat the temporary, audited nature of port-forward. `externalTrafficPolicy` is a Service field; port-forward does not consume Services at all (it forwards to a Pod directly).",
+      "explanation": "kubectl port-forward forwards a local port to a port on a pod, through the API server. This is useful for debugging, since no Service has to be exposed. The connection ends when the command is stopped.",
       "tags": [
         "port-forward",
         "kubectl",
@@ -694,15 +694,15 @@
     },
     {
       "id": "ckad-033",
-      "question": "A developer wants to expose an application to other Pods inside the cluster but NOT outside. Which Service type provides internal-only access?",
+      "question": "An application should be reachable only from within the cluster. Which Service type is right?",
       "options": [
-        "LoadBalancer — with spec.loadBalancerIP set to an internal IP address",
-        "ClusterIP — the default Service type, reachable only from within the cluster",
-        "ExternalName — resolves the Service name to an internal CNAME",
-        "NodePort — restricted to traffic originating from inside the cluster"
+        "LoadBalancer",
+        "ClusterIP",
+        "ExternalName",
+        "NodePort"
       ],
       "correct": 1,
-      "explanation": "ClusterIP allocates a virtual IP from the Service CIDR that only nodes and Pods can route to — no external exposure, and it is the default type. LoadBalancer always asks the cloud for an externally reachable LB (internal-LB annotations exist but are provider-specific and not part of the Service type itself). NodePort opens a port on every node's external IP — by definition externally reachable. ExternalName is a DNS CNAME; it does not produce a cluster IP and usually points OUT of the cluster.",
+      "explanation": "A ClusterIP Service gets an address that is reachable only from within the cluster. This is the default type. NodePort and LoadBalancer expose the application externally, and ExternalName only returns a DNS name.",
       "tags": [
         "services",
         "clusterip",
@@ -718,10 +718,10 @@
       "id": "ckad-034",
       "question": "A developer defines a Pod with `readinessProbe.httpGet.path: /health`. The application returns HTTP 503 for the first 30 seconds while loading data. The Pod shows `0/1 READY`. Is this expected behaviour?",
       "options": [
-        "Yes — but Kubernetes terminates the Pod after the NotReady threshold expires, since prolonged readiness failures count as a liveness failure",
-        "No — a 503 response is treated as a fatal probe failure and trips the restartPolicy, so the container will be restarted by the kubelet",
-        "No — the Pod should be Ready as soon as the container is Running; a 503 from the readiness endpoint indicates the health check is misconfigured",
-        "Yes — the failing readiness probe marks the Pod NotReady and drops it from Service endpoints until the probe passes"
+        "No, the pod must be restarted",
+        "No, the image is wrong",
+        "No, the Service is missing",
+        "Yes, the probe has not succeeded yet"
       ],
       "correct": 3,
       "explanation": "A failing readiness probe is exactly the mechanism for 'not ready yet': the kubelet marks the Pod NotReady, the endpoints controller removes it from each Service's Endpoints list, traffic is withheld, and no restart occurs — once the probe returns 2xx the Pod becomes Ready. Readiness failures do not interact with `restartPolicy`; only liveness failures do. Kubernetes does not auto-terminate NotReady Pods after 30 seconds; they stay until they pass, are deleted, or fail a separate liveness probe. A transient 503 during warmup is the textbook case, not a configuration error.",
@@ -737,15 +737,15 @@
     },
     {
       "id": "ckad-035",
-      "question": "A developer needs to ensure no single container in a namespace can request more than 500m CPU and 256Mi memory by default. Which object enforces per-container defaults and bounds?",
+      "question": "Containers in a namespace should get a default memory limit, and a maximum for each container should apply. What do you create?",
       "options": [
-        "ResourceQuota — sets aggregate caps for the entire namespace",
-        "LimitRange — sets default, minimum, and maximum requests/limits per container in the namespace",
-        "HorizontalPodAutoscaler — scales the replica count of a workload up and down based on CPU, memory, or custom-metric utilisation",
-        "PodDisruptionBudget — limits the minimum availability of a workload during voluntary disruptions like node drains"
+        "A ResourceQuota",
+        "A LimitRange",
+        "A PriorityClass",
+        "A PodDisruptionBudget"
       ],
       "correct": 1,
-      "explanation": "LimitRange is the namespaced object that supplies default requests/limits when a manifest omits them and rejects manifests that exceed the configured min/max — exactly the per-container constraint described. PodDisruptionBudget governs how many replicas may be voluntarily evicted at once; it has nothing to do with resource sizes. HPA controls replica count via metrics; it never sets per-container limits. ResourceQuota sums across the namespace (total CPU, memory, object counts) rather than constraining any individual container.",
+      "explanation": "A LimitRange can enforce minimum and maximum resources for each container or pod in a namespace and set default values. A ResourceQuota limits the total consumption of the namespace.",
       "tags": [
         "limitrange",
         "resource-constraints",
@@ -760,10 +760,10 @@
       "id": "ckad-036",
       "question": "A developer sees `kubectl describe pod` for a failing Pod reports `Failed to pull image: ErrImagePull`. What is the MOST likely cause?",
       "options": [
-        "The image name or tag is wrong, or the private registry needs an imagePullSecret",
-        "The Pod's liveness probe is failing, which is blocking image pull",
-        "The node has run out of disk space for the image layers",
-        "The Pod's resource requests exceed the node's capacity"
+        "The image cannot be found or accessed",
+        "The liveness probe of the container fails",
+        "The node has too little CPU for the pod",
+        "The Service of the pod has no endpoints"
       ],
       "correct": 0,
       "explanation": "ErrImagePull means the container runtime tried but failed to fetch the image — overwhelmingly a typo in the name/tag or missing credentials for a private registry (fix with an `imagePullSecret` referenced by `imagePullSecrets:` in the Pod spec). Disk-pressure conditions manifest as evictions or `DiskPressure` node conditions, not ErrImagePull. Liveness probes only run after the container is started — they cannot interfere with the pull. Capacity problems surface as `Pending` with `FailedScheduling` events, not as image-pull errors.",
@@ -779,15 +779,15 @@
     },
     {
       "id": "ckad-037",
-      "question": "A developer wants to use Kustomize to modify a base Kubernetes Deployment (change image tag and replica count) without editing the original base files. How does Kustomize handle this?",
+      "question": "A team wants different settings for test and production, without changing the common manifests. How does Kustomize solve this?",
       "options": [
-        "Kustomize replaces Helm and requires a chart.yaml in the base directory",
-        "Kustomize copies the base files into the overlay so you can edit the copies in place",
-        "Kustomize uses overlays — a kustomization.yaml in the overlay patches the unchanged base",
-        "Kustomize stores its patches inside a ConfigMap applied at runtime by the API server"
+        "With a chart and a values file",
+        "With a copy of all files",
+        "With a base and overlays",
+        "With a ConfigMap for each manifest"
       ],
       "correct": 2,
-      "explanation": "Kustomize is declarative patching: the base is read-only, and the overlay's `kustomization.yaml` references it plus a list of strategic-merge or JSON-6902 patches; `kubectl apply -k overlay/` or `kustomize build overlay/ | kubectl apply -f -` produces the final manifest at apply time. Kustomize does not replace Helm — they coexist, and chart.yaml is a Helm concept. There is no runtime ConfigMap-based patch mechanism; patches are resolved client-side. Kustomize never copies base files into the overlay; the whole point is to leave the base untouched.",
+      "explanation": "A base is a directory with common resources, and an overlay refers to a base and adds its own changes. The files of the base stay unchanged. Charts and values files belong to Helm.",
       "tags": [
         "kustomize",
         "overlays",
@@ -801,15 +801,15 @@
     },
     {
       "id": "ckad-038",
-      "question": "A developer needs to schedule a Pod only on nodes with an SSD disk. The nodes are labelled `disk=ssd`. Which Pod spec field pins the Pod to matching nodes?",
+      "question": "A pod must run only on nodes with the label disk=ssd. What is the simplest way?",
       "options": [
-        "spec.hostSelector: disk=ssd",
-        "spec.nodeName: disk-ssd",
-        "spec.nodeSelector: {disk: ssd}",
-        "spec.affinity.nodeAffinity with preferredDuringSchedulingIgnoredDuringExecution"
+        "A label on the pod",
+        "A toleration",
+        "A nodeSelector",
+        "A preferred node affinity"
       ],
       "correct": 2,
-      "explanation": "`nodeSelector` is the simplest hard constraint: the Pod is only schedulable on nodes whose labels include every key/value in the map. The `preferred` form of node affinity is a soft preference — the scheduler may still place the Pod on a non-SSD node, which is not 'pin to matching nodes'. `hostSelector` is not a real field. `nodeName` pins to a specific node BY NAME — it would only match a node literally named `disk-ssd`, not any node with the SSD label.",
+      "explanation": "With a nodeSelector, Kubernetes schedules the pod only on nodes that have each of the given labels. A preferred affinity is no strict condition, and a toleration only allows a pod on nodes with a taint.",
       "tags": [
         "node-selector",
         "scheduling",
@@ -824,10 +824,10 @@
       "id": "ckad-039",
       "question": "A developer runs `kubectl rollout status deployment/web` and the command hangs without completing. What is MOST likely happening?",
       "options": [
-        "The kubectl command has a bug and needs to be rerun with --force",
-        "The Deployment was paused with kubectl rollout pause and is awaiting resume",
-        "The Deployment has no rollout in progress so the command should have returned immediately",
-        "The rollout is in progress but new Pods are failing their readiness probes"
+        "The command has an error and must be repeated",
+        "The Deployment has no labels",
+        "There is no Deployment with this name",
+        "The new pods do not become ready"
       ],
       "correct": 3,
       "explanation": "`kubectl rollout status` blocks until the rollout finishes or fails. The textbook reason for it to hang is that the new ReplicaSet's Pods are not becoming Ready — the controller waits for readiness before replacing the next old Pod. Check `kubectl get pods` and `kubectl describe pod` on a new replica for the probe failure. `--force` is not a flag for `rollout status`. If there is no rollout in progress the command exits quickly with `deployment ... successfully rolled out`. A paused rollout is plausible but rarer than failed probes; the question asks for the MOST likely cause.",
@@ -844,15 +844,15 @@
     },
     {
       "id": "ckad-040",
-      "question": "A developer wants to scale a Deployment named `web` to 5 replicas without editing the manifest file. Which command achieves this imperatively?",
+      "question": "Which command changes the number of replicas of the Deployment web to five?",
       "options": [
-        "kubectl set replicas deployment/web --count=5",
-        "kubectl patch deployment web -p '{\"spec\":{\"replicas\":5}}'",
+        "kubectl set replicas deployment/web 5",
+        "kubectl resize deployment web 5",
         "kubectl scale deployment web --replicas=5",
-        "kubectl edit deployment web (interactive editor)"
+        "kubectl autoscale deployment web --max=5"
       ],
       "correct": 2,
-      "explanation": "`kubectl scale deployment web --replicas=5` is the dedicated imperative scale command — short, scriptable, and the answer the exam expects. `kubectl patch` also works but is more verbose and harder to remember syntax for. `kubectl set replicas` is not a valid subcommand (valid forms are `kubectl set image`, `kubectl set env`, `kubectl set resources`, ...). `kubectl edit` works but opens an editor, which is interactive and not 'imperative-one-shot'.",
+      "explanation": "kubectl scale sets a new size for a Deployment, ReplicaSet or StatefulSet. kubectl autoscale creates an autoscaler, which then chooses the number of pods itself.",
       "tags": [
         "kubectl-scale",
         "deployment",
@@ -868,10 +868,10 @@
       "id": "ckad-041",
       "question": "A developer creates a CronJob but after the scheduled time, no Job is created. `kubectl get cronjob` shows `SUSPEND: False`. What should the developer check FIRST?",
       "options": [
-        "Whether the CronJob schedule string is valid and that the cluster's timezone (UTC by default) matches expectations",
-        "Whether the cluster's nodes are too CPU-saturated for the CronJob controller to even schedule the next Job at all",
-        "Whether a NetworkPolicy is blocking the CronJob controller from reaching the API",
-        "Whether the CronJob's ServiceAccount lacks the verbs (`get`, `list`, `create`) on Jobs that the controller relies on internally"
+        "The schedule and the logs of the controller",
+        "The CPU usage of the nodes",
+        "The NetworkPolicies of the namespace",
+        "The labels of the nodes"
       ],
       "correct": 0,
       "explanation": "CronJob schedules are evaluated in UTC by default (or `spec.timeZone` on 1.27+) — a '30 14' that the developer expected at 14:30 local is actually 14:30 UTC. Re-check the 5-field syntax, the timezone, `startingDeadlineSeconds`, and `concurrencyPolicy` (if Forbid and the previous run is still going, the next is skipped). Node CPU pressure would show Jobs as `Pending`, not as 'no Job created at all'. The CronJob controller runs as the system; an end-user SA's permissions on Jobs do not prevent it from creating Jobs. The controller talks to the apiserver via localhost on the control plane; NetworkPolicy is not in that path.",
@@ -888,15 +888,15 @@
     },
     {
       "id": "ckad-042",
-      "question": "A developer creates an Ingress resource but external traffic still reaches an old application. The Ingress exists but `kubectl get ingress` shows no ADDRESS. What is MOST likely missing?",
+      "question": "An Ingress was created, but it has no address and no effect. What is probably missing in the cluster?",
       "options": [
-        "A TLS Secret referenced from the Ingress's `tls:` section, without which the resource is never granted an external ADDRESS",
-        "An Ingress Controller — Kubernetes ships none by default; nginx, Traefik, or a cloud ALB must be installed",
-        "A Deployment backing the Ingress so that a Service endpoint can be resolved by DNS",
-        "An ExternalIP configured on each cluster node so the Ingress controller has a routable address to publish for its rules"
+        "A TLS Secret",
+        "An Ingress controller",
+        "A second replica",
+        "A NodePort on each node"
       ],
       "correct": 1,
-      "explanation": "An Ingress object is inert without an Ingress Controller — the controller is the actual reverse proxy that watches Ingress resources and programs the data plane (and populates `ADDRESS`). Managed Kubernetes installs a controller for you; bare metal/kind/minikube do not. Node ExternalIPs are not how Ingress publishes; the controller's Service does that. TLS is optional — HTTP-only Ingresses also get an ADDRESS once a controller is present. Ingress does not 'back' itself on a Deployment; it references existing Services as backends.",
+      "explanation": "An Ingress has no effect without an Ingress controller, which must run in the cluster and fulfills the rules. A TLS Secret is needed only for HTTPS.",
       "tags": [
         "ingress",
         "ingress-controller",
@@ -914,8 +914,8 @@
       "options": [
         "kubectl set env deployment/web NEW_VAR=value",
         "kubectl label deployment/web NEW_VAR=value",
-        "kubectl exec <pod> -- export NEW_VAR=value",
-        "kubectl annotate deployment/web env.NEW_VAR=value"
+        "kubectl exec deploy/web -- export NEW_VAR=value",
+        "kubectl annotate deployment/web NEW_VAR=value"
       ],
       "correct": 0,
       "explanation": "`kubectl set env` patches the Pod template's environment, which the Deployment controller treats as a template change and triggers a rolling update. Annotations live in metadata and do not flow into the container environment. `kubectl exec ... export` would only set the variable in that shell process; the running container's env is unchanged and the new value is gone the moment the shell exits. Labels are key-value metadata for selection; they have nothing to do with container environment variables.",
@@ -932,15 +932,15 @@
     },
     {
       "id": "ckad-044",
-      "question": "A developer needs to look up the API version and required fields for a `CronJob` resource without consulting external documentation. Which kubectl command provides this?",
+      "question": "Which command shows the fields of a resource type and their meaning?",
       "options": [
-        "kubectl api-versions | grep batch",
-        "kubectl explain cronjob.spec.schedule",
-        "kubectl describe cronjob --all-namespaces",
-        "kubectl get cronjob -o json | jq '.apiVersion'"
+        "kubectl api-versions",
+        "kubectl explain",
+        "kubectl describe",
+        "kubectl diff"
       ],
       "correct": 1,
-      "explanation": "`kubectl explain` returns the OpenAPI schema as served by the cluster: field descriptions, types, required/optional flags, and the GVK — the offline reference the CKAD exam expects you to use. `kubectl api-versions` only lists available API groups/versions, not field schemas. `kubectl get -o json | jq` only inspects existing CronJob instances and tells you nothing about fields you have not used. `kubectl describe` summarises a live object's state and events, not the API schema.",
+      "explanation": "kubectl explain describes the fields of a resource type, for example kubectl explain cronjob.spec. kubectl describe shows the state of an existing object, and kubectl api-versions only lists the API versions.",
       "tags": [
         "kubectl-explain",
         "api-documentation",
@@ -953,15 +953,15 @@
     },
     {
       "id": "ckad-045",
-      "question": "A developer wants to update a Deployment's container image from `nginx:1.24` to `nginx:1.25` using an imperative command. Which command achieves this?",
+      "question": "The container nginx in the Deployment web should use the image nginx:1.25. Which command is right?",
       "options": [
-        "kubectl patch deployment/web spec.containers[0].image=nginx:1.25",
+        "kubectl label deployment/web image=nginx:1.25",
         "kubectl update deployment/web --image=nginx:1.25",
-        "kubectl replace deployment/web --image=nginx:1.25",
+        "kubectl rollout image deployment/web nginx:1.25",
         "kubectl set image deployment/web nginx=nginx:1.25"
       ],
       "correct": 3,
-      "explanation": "`kubectl set image <kind>/<name> <container-name>=<image>` is the dedicated subcommand for image updates and triggers a rolling update — the container name is the Pod-spec name, not the image name. `kubectl patch` requires a strategic-merge or JSON patch payload, not a bare key=value form. `kubectl replace` replaces a resource from a file (`-f`); it has no `--image` flag. There is no `kubectl update` verb.",
+      "explanation": "kubectl set image updates the image of one or more containers. The name of the container is on the left, the new image on the right. The Deployment then starts a rolling update.",
       "tags": [
         "kubectl-set-image",
         "deployment",
@@ -974,15 +974,15 @@
     },
     {
       "id": "ckad-046",
-      "question": "A developer needs to create a Kubernetes Secret from a literal value using an imperative command — specifically storing `password=s3cr3t`. Which command is correct?",
+      "question": "How do you create a Secret with the key password directly from a value on the command line?",
       "options": [
-        "kubectl create secret generic db-secret --from-file=password=s3cr3t",
-        "kubectl create secret docker-registry db-secret --password=s3cr3t",
-        "kubectl create secret tls db-secret --cert=s3cr3t",
-        "kubectl create secret generic db-secret --from-literal=password=s3cr3t"
+        "kubectl create secret generic db --from-file=password",
+        "kubectl create secret docker-registry db --password",
+        "kubectl create secret tls db --key=password",
+        "kubectl create secret generic db --from-literal=password=abc123"
       ],
       "correct": 3,
-      "explanation": "`--from-literal=<key>=<value>` is the flag for inline key/value pairs on a `generic` (Opaque) Secret — exactly the case asked. `--from-file=password=s3cr3t` would treat `s3cr3t` as a filename and try to read it; it does not store the literal string. `tls` Secrets require a cert and key file pair, not a literal string. `docker-registry` Secrets carry registry credentials and demand `--docker-server/--docker-username/--docker-email`; `--password` alone is incomplete and the wrong secret type for a generic password.",
+      "explanation": "With --from-literal, the key and the value are given on the command line. With --from-file, the value would come from a file. The types docker-registry and tls are made for registry access and certificates.",
       "tags": [
         "secrets",
         "kubectl-create",
@@ -998,10 +998,10 @@
       "id": "ckad-047",
       "question": "A developer configures `securityContext.readOnlyRootFilesystem: true` on a container. The application writes temporary files to `/tmp`. What will happen, and how should the developer fix it?",
       "options": [
-        "The container refuses to start at all because some root-fs write is required",
-        "The application works normally — /tmp is excluded from the read-only policy automatically",
-        "Writes to /tmp fail with EROFS; mount an emptyDir at /tmp to give the app a writable scratch area",
-        "The application writes to /tmp on the host node instead"
+        "The container does not start",
+        "Nothing, /tmp is always writable",
+        "The write fails; mount an emptyDir at /tmp",
+        "The files are written to the node"
       ],
       "correct": 2,
       "explanation": "`readOnlyRootFilesystem: true` makes the entire root layer read-only, including `/tmp` — writes return `EROFS` (`Read-only file system`). The standard hardening pattern is to mount a writable `emptyDir` (or `tmpfs`) at `/tmp` (and `/var/run`, etc.). The container does not silently redirect writes to the host node; that would be a serious security boundary breach. The container starts fine — the failure happens only when the app tries to write. There is no automatic `/tmp` exemption; you have to opt in by mounting a volume there.",
@@ -1020,10 +1020,10 @@
       "id": "ckad-048",
       "question": "A developer creates a ServiceAccount named `monitor-sa` and wants a Pod to use it instead of the default ServiceAccount. Which Pod spec field sets this?",
       "options": [
-        "spec.serviceAccountName: monitor-sa",
-        "metadata.annotations.serviceAccountName: monitor-sa",
-        "spec.security.serviceAccount: monitor-sa",
-        "spec.containers[0].serviceAccount: monitor-sa"
+        "spec.serviceAccountName",
+        "metadata.serviceAccount",
+        "spec.containers.serviceAccount",
+        "spec.securityContext.account"
       ],
       "correct": 0,
       "explanation": "`spec.serviceAccountName` (at the Pod spec level) selects the ServiceAccount whose token gets projected into the Pod for API authentication. `spec.security.serviceAccount` is not a real field. ServiceAccount selection is Pod-scoped, not container-scoped — there is no `containers[].serviceAccount`. Annotations are free-form metadata; the kubelet does not consult `metadata.annotations.serviceAccountName` to decide which SA to mount.",
@@ -1039,15 +1039,15 @@
     },
     {
       "id": "ckad-049",
-      "question": "A Deployment named `app` is currently paused (via `kubectl rollout pause`). A developer then updates the image and environment variables. When will these changes take effect?",
+      "question": "A Deployment is paused, and you change its image. When does the rollout start?",
       "options": [
-        "Immediately — pausing only affects new deployments, not in-place updates",
-        "After 5 minutes — the default pause timeout expires automatically",
-        "When the Pod restarts due to a liveness-probe failure, which automatically resumes the rollout",
-        "Only after `kubectl rollout resume deployment/app` is run; all queued template changes then roll out together"
+        "Immediately",
+        "After five minutes",
+        "With the next restart of a pod",
+        "After kubectl rollout resume"
       ],
       "correct": 3,
-      "explanation": "`rollout pause` stops the Deployment controller from reconciling template changes; you can edit the template repeatedly, and once you run `rollout resume` all accumulated changes ship in a single rolling update. Liveness-probe restarts never resume a paused rollout. There is no automatic pause expiry — pauses are sticky until you resume. Pausing absolutely affects in-place updates; that is the whole point.",
+      "explanation": "While a Deployment is paused, changes to its pod template do not trigger a rollout. You can make several changes and then resume the Deployment, which starts a single rollout with all of them.",
       "tags": [
         "deployment",
         "rollout-pause",
@@ -1060,15 +1060,15 @@
     },
     {
       "id": "ckad-050",
-      "question": "A developer creates an Ingress with TLS configured. The Ingress references a Secret named `tls-cert` for the HTTPS certificate. What type of Secret must `tls-cert` be, and what keys must it contain?",
+      "question": "An Ingress should use TLS. Which Secret does it need?",
       "options": [
-        "Type kubernetes.io/tls with keys `tls.crt` (certificate) and `tls.key` (private key)",
-        "Type kubernetes.io/dockerconfigjson with the certificate body inside the JSON",
-        "Type generic with arbitrary keys `cert` and `key` carrying the PEM payload",
-        "Type Opaque with any key name as long as the PEM content is base64-encoded"
+        "Type kubernetes.io/tls with tls.crt and tls.key",
+        "Type kubernetes.io/basic-auth with cert and key",
+        "Type Opaque with certificate and password",
+        "Type kubernetes.io/ssh-auth with ssh-key"
       ],
       "correct": 0,
-      "explanation": "Kubernetes defines a dedicated Secret type `kubernetes.io/tls` whose schema requires exactly two keys: `tls.crt` (PEM cert or chain) and `tls.key` (PEM private key). Ingress controllers expect this contract. `kubernetes.io/dockerconfigjson` is for `imagePullSecrets` to private registries — wrong type entirely. Generic/Opaque with custom keys won't satisfy the Ingress controller's lookup; it specifically reads `tls.crt`/`tls.key` from a `kubernetes.io/tls` Secret. `kubectl create secret tls <name> --cert=<file> --key=<file>` is the easy way to produce a valid one.",
+      "explanation": "The Secret for the TLS section of an Ingress must contain the keys tls.crt and tls.key with the certificate and the private key. The type kubernetes.io/tls is made for this.",
       "tags": [
         "tls-secret",
         "ingress",
@@ -1082,15 +1082,15 @@
     },
     {
       "id": "ckad-051",
-      "question": "A developer adds a taint `key=value:NoSchedule` to a node. New Pods are still being scheduled on that node. What is the MOST likely reason?",
+      "question": "A node has a NoSchedule taint, but some new pods are still scheduled on it. What is the most probable reason?",
       "options": [
-        "The kubelet must be restarted to apply the taint, otherwise the scheduler ignores it",
-        "The Pods carry a matching toleration, which allows them to land on the tainted node",
-        "Taints only affect existing Pods, not newly created ones",
-        "NoSchedule only blocks system Pods; user workloads are exempt"
+        "The kubelet must be restarted",
+        "The pods tolerate the taint",
+        "Taints work only for old pods",
+        "NoSchedule applies only to system pods"
       ],
       "correct": 1,
-      "explanation": "Taints repel Pods that lack a matching toleration. A Pod with `tolerations: [{key: key, operator: Equal, value: value, effect: NoSchedule}]` is exempt from THIS taint and can be scheduled there — check the Pod spec for that toleration. No kubelet restart is required; taints take effect via the apiserver/scheduler. NoSchedule actually does the opposite of the second claim — it blocks NEW Pods (NoExecute is the one that also evicts existing ones). There is no system/user-workload split; tolerations are the only distinction.",
+      "explanation": "A taint repels only pods that do not tolerate it. Pods with a matching toleration can be scheduled on the node. NoSchedule does not affect pods that are already running.",
       "tags": [
         "taints",
         "tolerations",
@@ -1124,15 +1124,15 @@
     },
     {
       "id": "ckad-053",
-      "question": "A developer needs a Service that maps a cluster-internal DNS name to an external hostname like `database.example.com`. Which Service type provides this?",
+      "question": "A Service name in the cluster should lead to database.example.com outside the cluster. Which Service type is right?",
       "options": [
-        "LoadBalancer Service with externalTrafficPolicy: Cluster",
-        "ClusterIP Service backed by a manually authored Endpoints object pointing at the external host",
-        "ExternalName — creates a DNS CNAME in cluster DNS that resolves to the external hostname",
-        "NodePort Service with externalIPs covering each cluster node"
+        "LoadBalancer",
+        "ClusterIP",
+        "ExternalName",
+        "NodePort"
       ],
       "correct": 2,
-      "explanation": "`spec.type: ExternalName` plus `spec.externalName: database.example.com` makes the cluster DNS return a CNAME pointing at the external host — pure DNS aliasing, no proxying. NodePort with externalIPs publishes a Service ON the cluster nodes for external clients; it does not redirect cluster Pods to external hosts. A manual Endpoints object can work for IP targets but does not handle a changing external hostname or do DNS aliasing. LoadBalancer provisions an external IP for inbound traffic; it does not forward outbound from Pods to an external DNS name.",
+      "explanation": "An ExternalName Service maps the Service to a DNS name: the cluster DNS returns a CNAME record. The other types lead to pods in the cluster.",
       "tags": [
         "services",
         "externalname",
@@ -1146,15 +1146,15 @@
     },
     {
       "id": "ckad-054",
-      "question": "A developer has a container that writes logs to `/var/log/app.log` instead of stdout/stderr. Another team uses `kubectl logs` to collect logs. How can the developer make these file-based logs accessible to `kubectl logs`?",
+      "question": "An application writes its logs only to a file. How can kubectl logs show them, without a change to the application?",
       "options": [
-        "Mount /var/log from the underlying node via hostPath so the kubelet reads the file as stdout",
-        "Run a Kubernetes-wide log aggregator in kube-system that ingests file-based container logs",
-        "Mount a PVC at /var/log and configure logrotate so the kubelet picks up the rotated files",
-        "Add a sidecar that tails /var/log/app.log from a shared emptyDir volume to its own stdout"
+        "With a hostPath volume for the log file",
+        "With a larger memory limit",
+        "With a PersistentVolumeClaim",
+        "With a sidecar that prints the log file"
       ],
       "correct": 3,
-      "explanation": "The streaming-sidecar pattern: app and sidecar share an `emptyDir`, app writes to a file there, sidecar runs `tail -F` to its own stdout, and `kubectl logs <pod> -c <sidecar>` exposes the file as a log stream — the idiomatic CKAD answer. `kubectl logs` reads each container's stdout/stderr via the runtime; it does not read arbitrary files from hostPath. PVC + logrotate stores logs durably but `kubectl logs` still only sees stdout/stderr of containers. A cluster-wide aggregator is useful for centralised logging but does not change what `kubectl logs` returns.",
+      "explanation": "A streaming sidecar container reads the file from a shared volume and writes it to its own stdout. The kubelet then handles these logs like all others. A volume alone does not change the output of a container.",
       "tags": [
         "logging",
         "sidecar",
@@ -1168,15 +1168,15 @@
     },
     {
       "id": "ckad-055",
-      "question": "A developer sets `spec.activeDeadlineSeconds: 300` on a Job. What happens if the Job's Pods have not completed within 300 seconds?",
+      "question": "A Job has the field activeDeadlineSeconds: 300. What happens after 300 seconds if it has not finished?",
       "options": [
-        "Kubernetes moves the Job to a suspended state and terminates its Pods 300 seconds later",
-        "Kubernetes terminates all Pods owned by the Job and marks the Job Failed with reason DeadlineExceeded",
-        "The Job continues running but Kubernetes records a warning event in the namespace",
-        "Kubernetes pauses the Job and waits for manual intervention"
+        "The Job is suspended",
+        "Its pods are terminated, and the Job fails",
+        "Nothing, only an event is recorded",
+        "The Job starts again"
       ],
       "correct": 1,
-      "explanation": "`activeDeadlineSeconds` is a hard wall-clock budget for the entire Job; on expiry the controller deletes the Pods and the Job status reports `Failed` / `DeadlineExceeded`. There is no automatic 'suspend then terminate later' workflow. The Job is not paused awaiting a human — that would be `spec.suspend: true`, which is set, not auto. The Job does not silently continue past the deadline; the deadline is enforced. Contrast `backoffLimit`, which caps retries after individual Pod failures rather than total wall-clock time.",
+      "explanation": "Once a Job reaches activeDeadlineSeconds, all of its running pods are terminated, and the Job gets the status Failed with the reason DeadlineExceeded. This field takes precedence over backoffLimit.",
       "tags": [
         "jobs",
         "activedeadlineseconds",
@@ -1189,15 +1189,15 @@
     },
     {
       "id": "ckad-056",
-      "question": "A developer runs `kubectl top pods` and receives `error: Metrics API not available`. What is the MOST likely cause?",
+      "question": "kubectl top pods reports that the Metrics API is not available. What is probably missing?",
       "options": [
-        "kubectl top requires cluster-admin privileges that the developer lacks",
-        "The Pod's resource requests are not set, which prevents metrics collection",
-        "The Metrics Server is not installed in the cluster, so the Metrics API is unimplemented",
-        "The Pod must have a liveness probe configured before metrics become available"
+        "The role cluster-admin",
+        "A liveness probe",
+        "The Metrics Server",
+        "A memory request"
       ],
       "correct": 2,
-      "explanation": "`kubectl top` calls the aggregated Metrics API (`metrics.k8s.io`) and that group only exists if Metrics Server (or another implementation) is installed. EKS/GKE/AKS often pre-install it; kubeadm, kind, and minikube do not. Probes are unrelated to whether the Metrics API is registered. The error is API-availability, not RBAC — a permission problem returns `forbidden`, not `Metrics API not available`. Resource requests influence the scheduler and HPA, but Metrics Server collects cAdvisor data regardless of whether requests are set.",
+      "explanation": "The Metrics API is used by kubectl top and by autoscaling. The Metrics Server collects the data from the kubelets and offers it through this API. It must be deployed in the cluster.",
       "tags": [
         "metrics-server",
         "kubectl-top",
@@ -1211,15 +1211,15 @@
     },
     {
       "id": "ckad-057",
-      "question": "A developer creates a Pod with `imagePullPolicy: Never`. The image `my-app:latest` is NOT present on the node. What happens?",
+      "question": "A pod has imagePullPolicy: Never, and the image is not on the node. What happens?",
       "options": [
-        "The Pod fails with ErrImageNeverPull because the image is required to be present locally",
-        "The Pod starts using an empty base layer and the image is fetched lazily on first use",
-        "Kubernetes pulls the image from the default registry as usual",
-        "Kubernetes waits indefinitely for the image to appear locally on the node"
+        "The container does not start",
+        "The image is pulled anyway",
+        "An empty image is used",
+        "The pod moves to another node"
       ],
       "correct": 0,
-      "explanation": "`Never` tells the kubelet not to contact a registry; if the image is not already in the node's local store the container status becomes `ErrImageNeverPull` and the Pod cannot start. This policy is meant for local dev (kind/minikube with locally built images) or air-gapped clusters where images are preloaded. There is no lazy-pull fallback. Kubernetes does not fall back to pulling; that would defeat the point of `Never`. The kubelet does not wait — it reports the error immediately.",
+      "explanation": "With the policy Never, the kubelet does not try to fetch the image. If the image is already present locally, the container starts, otherwise the startup fails.",
       "tags": [
         "image-pull-policy",
         "imagepullpolicy",
@@ -1234,10 +1234,10 @@
       "id": "ckad-058",
       "question": "A NetworkPolicy allows egress from Pods labelled `app=worker` to port 5432 (PostgreSQL). The worker Pods still cannot connect to the database. Ingress is unrestricted at the network plugin level. Which additional NetworkPolicy might be blocking the connection?",
       "options": [
-        "A cluster-wide NetworkPolicy with podSelector: {} denying egress for every selected Pod",
-        "A NetworkPolicy on the database Pods restricting ingress to a different set of source labels",
-        "A NetworkPolicy on the worker Pods restricting ingress from other workloads",
-        "A NetworkPolicy on the database Pods that permits egress to any external endpoint labelled with app=worker"
+        "A policy for the namespace kube-system",
+        "A policy on the database pods that does not allow the workers",
+        "A policy that allows ingress to the workers",
+        "A policy that allows egress from the database"
       ],
       "correct": 1,
       "explanation": "NetworkPolicies are evaluated on BOTH endpoints — egress must be allowed at the source AND ingress must be allowed at the destination. If the database has an ingress policy that does not list `app=worker` as an allowed source, the connection is dropped on arrival. The first option talks about egress FROM the database — that controls outbound traffic from the DB, not inbound from workers. A default-deny on egress would have blocked the workers entirely (and would contradict the stated 'egress is allowed'). Restricting ingress on the worker Pods affects who can talk TO the workers, not whether workers can reach the DB.",
@@ -1254,15 +1254,15 @@
     },
     {
       "id": "ckad-059",
-      "question": "A developer wants to generate a Pod YAML template using a dry-run command to speed up CKAD exam tasks. Which command produces a Pod manifest for an nginx container WITHOUT actually creating the Pod?",
+      "question": "How do you create the YAML manifest of a pod without creating the pod?",
       "options": [
         "kubectl run nginx --image=nginx --dry-run=client -o yaml",
-        "kubectl generate pod nginx --image=nginx",
+        "kubectl run nginx --image=nginx --output=yaml",
         "kubectl create pod nginx --image=nginx --simulate",
-        "kubectl run nginx --image=nginx --output=yaml (no dry-run flag)"
+        "kubectl generate pod nginx --image=nginx"
       ],
       "correct": 0,
-      "explanation": "`kubectl run <name> --image=<img> --dry-run=client -o yaml` performs client-side validation only and prints the manifest to stdout — the canonical CKAD time-saver, also available with `kubectl create deploy ... --dry-run=client -o yaml`. There is no `kubectl generate` subcommand. There is no `kubectl create pod` verb (and no `--simulate` flag). Without `--dry-run=client`, `kubectl run --output=yaml` actually CREATES the Pod and then prints its server-side YAML — failing the 'without creating' requirement.",
+      "explanation": "With --dry-run=client, the object is only printed and not sent to the server, and -o yaml chooses the format. Without --dry-run, the pod would be created.",
       "tags": [
         "kubectl-dry-run",
         "yaml-generation",
@@ -1276,15 +1276,15 @@
     },
     {
       "id": "ckad-060",
-      "question": "A developer needs to copy a file from a running Pod to their local machine. The Pod is named `web-pod` and the file is at `/app/config.yaml`. Which kubectl command achieves this?",
+      "question": "How do you copy a file from a pod to your computer?",
       "options": [
-        "kubectl download web-pod:/app/config.yaml ./config.yaml",
-        "kubectl exec web-pod -- cat /app/config.yaml > ./config.yaml",
+        "kubectl download web-pod:/app/config.yaml .",
+        "kubectl logs web-pod /app/config.yaml",
         "kubectl cp web-pod:/app/config.yaml ./config.yaml",
         "kubectl get file web-pod /app/config.yaml"
       ],
       "correct": 2,
-      "explanation": "`kubectl cp <pod>:<src> <local-dest>` is the dedicated file-copy command; reverse direction works too. (`tar` must exist in the container image — that is the one footgun.) `kubectl download` is not a real subcommand. `kubectl get file` is not a real subcommand either. `kubectl exec ... cat > file` works for small text files but corrupts binaries (no `-t`, control-character mangling) and silently drops stderr; it is not the canonical way to copy files.",
+      "explanation": "kubectl cp copies files and directories to and from containers. It needs the program tar in the container image. The first argument is the source, the second one the destination.",
       "tags": [
         "kubectl-cp",
         "file-copy",
