@@ -81,7 +81,9 @@ function plannerPage(m, g) {
   const hours = new Map(m.index.brands.flatMap((b) => b.packs || []).map((p) => [p.id, p.est_hours || 0]));
   // Official topics with their weight. An exam without a weight for each topic counts them equally.
   const topics = (p) => {
-    const d = (p.status !== 'retired' && p.exam && p.exam.rec.domains) || [];
+    // A pack too small for a path has no other list: use its official topics, or the plan_topics from its own questions.
+    const own = p.rec && !p.pathId ? (p.rec.domains.length ? p.rec.domains : (p.rec.plan_topics || []).map((name) => ({ name }))) : [];
+    const d = (p.status !== 'retired' && p.exam && p.exam.rec.domains) || own;
     if (!d.length) return '';
     const w = d.map((x) => parseFloat(String(x.weight).replace("~", "")));
     const all = w.every((x) => x > 0);
@@ -126,7 +128,7 @@ ${over.length ? `            <optgroup label="Exams that are over">\n${over.map(
             <li>Spread the topics over the other weeks. A topic with a higher weight gets more time.</li>
             <li>Compare your hours with the total we suggest. That total is our own rough estimate, not a vendor figure.</li>
           </ol>
-          <p>For an exam with its own page, the topics are the official ones. For the others, they come from our <a href="/path.html">step-by-step paths</a>. Your plan stays in your browser and in the link you copy. We do not store it.</p>
+          <p>For an exam with its own page, the topics are the official ones. For the others, they come from our <a href="/path.html">step-by-step paths</a>, the official exam guide or our practice questions. Your plan stays in your browser and in the link you copy. We do not store it.</p>
         </section>
       </div>
     </div>`;

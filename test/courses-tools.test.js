@@ -83,3 +83,10 @@ test('the study planner is in English and knows the packs that exam pages link t
   assert.doesNotMatch(html, /Semaine|Révision|Examens blancs|Ton planning|Débutant/);
   for (const e of exams.values()) if (e.exam_page) assert.ok(html.includes(`<option value="${e.pack_id}"`), e.pack_id);
 });
+
+test('every exam in the study planner has topics', () => {
+  const options = read('study-planner/index.html').match(/<option value="[^"]+"[^>]* data-hours=[^>]*>/g);
+  assert.ok(options.length > 100);
+  assert.deepEqual(options.filter((o) => !/ data-(topics|path)="/.test(o)), []);
+  for (const e of exams.values()) if (e.plan_topics) assert.equal(e.domains.length, 0, `${e.slug}: official topics replace plan_topics`);
+});

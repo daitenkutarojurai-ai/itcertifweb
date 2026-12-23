@@ -16,6 +16,8 @@ per-user data) — everything else is shipped as static assets.
 - **Nothing is guessed.** A value we do not have is `null` and shows as "Not confirmed yet".
   Every fact needs a vendor `source_url` and a `checked_on` date. Say nothing about who wrote
   or reviewed the questions.
+- **Planner topics:** every pack needs a path, `domains`, or `plan_topics` in `data/exams.json`. `plan_topics` comes
+  from our own questions and is only for a pack whose vendor guide cannot be read; never show it as official.
 - **Index rule** (`scripts/lib/exam-rules.js`): an `/exams/` page may be indexed only when the
   exam is live on a vendor page, the bank has 40+ questions, 20+ static questions each have an
   official source and a date, and none of them gives its answer away. Otherwise it is noindex
