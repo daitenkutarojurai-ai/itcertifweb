@@ -141,7 +141,7 @@ function buildHTML(brands, progress, streak) {
 
 function buildBrandSection(brand, progress) {
   const available = brand.packs.filter(p => p.available).length;
-  const brandColor = brand.color || brand.accent || '#3b82f6';
+  const brandColor = brand.color || brand.accent || '#2F87A5';
 
   return `
     <div class="brand-section" data-brand-id="${brand.id}">

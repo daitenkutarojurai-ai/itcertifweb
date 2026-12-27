@@ -158,7 +158,7 @@ function html(src, ctx) {
   }
   out = out.replace(/(<meta name="theme-color" content=")[^"]*"/, '$1#FFFFFF"')
     .replace(/\n?[ \t]*<script src="\/src\/mascot-loader\.js[^>]*><\/script>/g, '')
-    .replace(/<link [^>]*fonts\.googleapis\.com\/css2\?family=(?!Atkinson)[^>]*>\n?[ \t]*/g, '');
+    .replace(/<link [^>]*fonts\.googleapis\.com\/css2\?family=(?!Hanken)[^>]*>\n?[ \t]*/g, '');
   return bumpVersions(ensureHead(out));
 }
 

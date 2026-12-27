@@ -248,6 +248,9 @@ function computeTagStats(answers) {
   return out;
 }
 
+/** Escaped text in which `code` is set as code. */
+const codeText = (s) => escapeTag(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
 function escapeTag(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -530,7 +533,7 @@ function buildReviewItem(answer) {
     : (typeof answer.selected === 'number' && answer.selected >= 0 ? [answer.selected] : []);
 
   const fmt = (idxs) => idxs.length
-    ? idxs.map(i => `${LETTERS[i]}: ${escapeTag(q.options[i])}`).join(' · ')
+    ? idxs.map(i => `${LETTERS[i]}: ${codeText(q.options[i])}`).join(' · ')
     : '–';
   const correctText  = fmt(correctIdxs);
   const selectedText = fmt(selectedIdxs);
@@ -540,7 +543,7 @@ function buildReviewItem(answer) {
     <div class="review-item ${answer.isCorrect ? 'correct' : 'wrong'}">
       <div class="review-icon">${answer.isCorrect ? '✓' : '✗'}</div>
       <div class="review-content">
-        <div class="review-question-text">${escapeTag(q.question)}${isMulti ? ' <span class="badge badge-multi">Multi</span>' : ''}</div>
+        <div class="review-question-text">${codeText(q.question)}${isMulti ? ' <span class="badge badge-multi">Multi</span>' : ''}</div>
         <div class="review-answer ${answer.isCorrect ? 'correct' : 'wrong'}">
           ${answer.isCorrect
             ? `Correct — ${correctText}`
@@ -581,7 +584,7 @@ function animateScore(targetPct) {
 }
 
 function spawnConfetti() {
-  const colors = ['#3b82f6','#10b981','#f59e0b','#f43f5e','#8b5cf6','#06b6d4','#fff'];
+  const colors = ['#2F87A5','#10b981','#f59e0b','#f43f5e','#C77BA0','#06b6d4','#fff'];
   for (let i = 0; i < 60; i++) {
     setTimeout(() => {
       const el = document.createElement('div');

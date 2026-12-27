@@ -350,9 +350,9 @@
 
     /* Background gradient */
     var bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#0e1424');
+    bg.addColorStop(0, '#0B2C41');
     bg.addColorStop(0.5, '#1e2456');
-    bg.addColorStop(1, '#0a0f1d');
+    bg.addColorStop(1, '#08263A');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
@@ -364,8 +364,8 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
-    radial(W * 0.2, H * 0.25, 500, 'rgba(96,165,250,0.35)');
-    radial(W * 0.85, H * 0.7, 500, 'rgba(167,139,250,0.30)');
+    radial(W * 0.2, H * 0.25, 500, 'rgba(124, 199, 222,0.35)');
+    radial(W * 0.85, H * 0.7, 500, 'rgba(227, 167, 196,0.30)');
     radial(W * 0.5, H * 1.0, 500, 'rgba(74,222,128,0.18)');
 
     /* Brand wordmark */
@@ -394,7 +394,7 @@
 
     /* Stage name */
     ctx.font = '600 42px "Space Grotesk", system-ui, sans-serif';
-    ctx.fillStyle = '#a78bfa';
+    ctx.fillStyle = '#E3A7C4';
     ctx.fillText(api.stageNameForLevel(stats.level || 1), W / 2, H / 2 + 280);
 
     /* Stat strip at bottom */
@@ -409,7 +409,7 @@
     ctx.fillText((stats.xp || 0) + ' XP', W * 0.20, statY + 20);
     ctx.fillStyle = '#4ade80';
     ctx.fillText((stats.streakDays || 0) + 'd 🔥', W * 0.50, statY + 20);
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#7CC7DE';
     ctx.fillText(fmtPct(stats.correctAnswered || 0, stats.questionsAnswered || 0), W * 0.80, statY + 20);
     ctx.font = '500 22px "DM Sans", system-ui, sans-serif';
     ctx.fillStyle = '#cbd5e1';

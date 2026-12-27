@@ -21,25 +21,24 @@ const STATUS = { live: 'Live', changing: 'Changing', retired: 'Over', unknown: '
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
 const HEAD = `  <style>
-    .steps { max-width: 700px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
-    .steps > li { counter-increment: s; position: relative; padding: 16px 0 16px 40px; border-top: 1px solid var(--cq-rule); }
-    .steps > li:last-child { border-bottom: 1px solid var(--cq-rule); }
-    .steps > li::before { content: counter(s); position: absolute; left: 0; top: 16px; font-weight: 700; }
-    .steps h3 { margin: 0 0 4px; font-size: 20px; line-height: 1.35; }
-    .steps p { margin: 0 0 4px; }
-    .links { max-width: 700px; margin: 0; padding: 0; list-style: none; }
-    .links li { padding: 12px 0; border-top: 1px solid var(--cq-rule); }
-    .links li:last-child { border-bottom: 1px solid var(--cq-rule); }
-    .links a { font-weight: 600; }
-    .links span { display: block; }
-    .qa { max-width: 700px; }
-    .qa h3 { margin: 32px 0 8px; font-size: 21px; line-height: 1.35; }
+    .steps { max-width: 760px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
+    .steps > li { counter-increment: s; position: relative; padding: 0 0 32px 64px; }
+    .steps > li:not(:last-child)::after { content: ''; position: absolute; left: 19px; top: 44px; bottom: 4px; width: 2px; background: var(--cq-rule); }
+    .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--cq-deep); color: #FFFFFF; font-weight: 600; line-height: 40px; text-align: center; }
+    .steps h3 { margin: 0 0 6px; padding-top: 6px; font-size: 21px; line-height: 1.35; }
+    .steps p { margin: 0 0 6px; }
+    .cq-light .wrap > .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; max-width: none; margin: 0; padding: 0; list-style: none; }
+    .links li { position: relative; padding: 22px 24px; border: 1px solid var(--cq-rule); border-radius: 16px; transition: border-color .15s, box-shadow .2s; }
+    .links li:hover { border-color: var(--cq-edge); box-shadow: var(--lift-2); }
+    .links a { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
+    .links a::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+    .links span { display: block; margin-top: 4px; color: var(--cq-pencil); font-size: 15px; }
+    .qa { max-width: 760px; }
+    .qa h3 { margin: 40px 0 10px; font-size: 21px; line-height: 1.35; }
     .qa p, .qa ul, .qa ol { margin: 0 0 12px; }
     .qa li { margin: 0 0 8px; }
     .qa code { overflow-wrap: anywhere; }
-    .qa pre { overflow-x: auto; padding: 12px 16px; border: 1px solid var(--cq-rule); background: var(--cq-form); }
-    .notice { max-width: 700px; margin: 24px 0; padding: 16px 20px; border: 2px solid var(--cq-changing); }
-    .notice p:last-child { margin: 0; }
+    .qa pre { overflow-x: auto; padding: 16px 20px; background: var(--cq-form); }
   </style>
 `;
 

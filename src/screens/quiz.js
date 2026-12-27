@@ -41,6 +41,8 @@ const LETTERS     = ['A', 'B', 'C', 'D'];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
+/** Escaped text in which `code` is set as code. */
+const codeText = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 // Non-modal toast — replaces blocking alert() so a tap doesn't freeze the
 // main thread on mobile while the user waits for the OS dialog.
@@ -277,7 +279,7 @@ function renderQuestion(container) {
           ${q.tags?.length ? `<span class="badge badge-tag">${esc(q.tags[0])}</span>` : ''}
           ${isMultiSelect(q) ? `<span class="badge badge-multi">Pick ${q.correct.length}</span>` : ''}
         </div>
-        <div class="question-text">${esc(q.question)}</div>
+        <div class="question-text">${codeText(q.question)}</div>
         ${isMultiSelect(q) ? `<div class="multi-hint">Select <b>${q.correct.length}</b> answers, then submit.</div>` : ''}
       </div>
 
@@ -285,7 +287,7 @@ function renderQuestion(container) {
         ${q.options.map((opt, i) => `
           <div class="answer-option" data-index="${i}" role="${isMultiSelect(q) ? 'checkbox' : 'button'}" aria-checked="false" tabindex="0">
             <span class="option-letter">${isMultiSelect(q) ? '☐' : LETTERS[i]}</span>
-            <span class="option-text">${esc(opt)}</span>
+            <span class="option-text">${codeText(opt)}</span>
             <span class="option-check" id="check-${i}" style="display:none"></span>
           </div>
         `).join('')}
@@ -521,7 +523,7 @@ function showFeedbackPanel(container, q, type, combo) {
   }
 
   if (isStudyMode() || canSeeExplanations()) {
-    expBox.textContent = q.explanation;
+    expBox.innerHTML = codeText(q.explanation);
     expBox.style.display = '';
   } else {
     expBox.innerHTML = `<span class="lock-inline">🔒 <span class="unlock-link" id="btn-unlock">Unlock explanations with Premium</span></span>`;

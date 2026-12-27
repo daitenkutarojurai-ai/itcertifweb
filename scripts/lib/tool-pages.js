@@ -150,7 +150,7 @@ function cheatPage(sheets, g) {
       <h1>Cheatsheets</h1>
       <p class="lede">${sheets.entries.length} commands for ${topics.map(([c]) => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}, each with a one-line explanation.</p>
       <ul class="jump">
-${topics.map(([c, es]) => `        <li><a href="#${c.id}">${esc(c.name)}</a> <span class="muted">${es.length}</span></li>`).join('\n')}
+${topics.map(([c, es]) => `        <li><a href="#${c.id}">${esc(c.name)} <span class="muted">${es.length}</span></a></li>`).join('\n')}
       </ul>
       <form class="finder" role="search" data-finder="cheat" data-unit="command" hidden>
         <label for="cheat-q">Command or task</label>

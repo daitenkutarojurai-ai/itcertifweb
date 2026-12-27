@@ -10,11 +10,20 @@ const { VERSION, page, footer, esc } = require('./chrome.js');
 const RAIL = [
   ['aws-soa-c02', 'AWS SysOps SOA-C02'], ['az-500', 'Azure Security AZ-500'], ['ccna', 'CCNA 200-301'],
   ['fortinet-nse4', 'Fortinet NSE 4'], ['security-plus', 'Security+ SY0-701'], ['aws-saa', 'AWS Architect SAA-C03'],
-  ['az-104', 'Azure Admin AZ-104'], ['terraform-associate', 'Terraform Associate 004'],
+  ['az-104', 'Azure Admin AZ-104'],
 ];
 // Links under the search field.
 const PICKS = [['ccna', 'CCNA'], ['security-plus', 'Security+'], ['aws-saa', 'AWS Solutions Architect'], ['az-104', 'AZ-104'], ['cka', 'CKA']];
 const SAMPLE = 'ccna';
+// The ways to practise: [address, name, text, drawing].
+const WAYS = [
+  ['/certifications/', 'Quick quiz', 'Five questions, each explained as you go.',
+    '<rect x="4" y="8" width="36" height="28" rx="6"/><path d="m13 22 6 6 12-12"/>'],
+  ['/certifications/', 'Full practice exam', 'Against the clock, with your score at the end.',
+    '<circle cx="22" cy="25" r="15"/><path d="M22 16v9l6 4M17 4h10M22 4v6"/>'],
+  ['/path.html', 'Step by step', 'Learn a topic, then test yourself on it.',
+    '<circle cx="8" cy="36" r="4"/><circle cx="36" cy="22" r="4"/><circle cx="8" cy="8" r="4"/><path d="M12 36h16a7 7 0 0 0 7-7v-3M32 22H15a7 7 0 0 1-7-7v-3"/>'],
+];
 
 const marked = (html, name) => {
   const a = `<!-- ${name}:start -->`, b = `<!-- ${name}:end -->`;
@@ -40,7 +49,8 @@ function homePage(m, g, index, current) {
   const vendors = m.vendors.map((v) => [v, v.packs.filter((p) => p.exam && p.exam.indexable)]).filter((x) => x[1].length);
   const picks = PICKS.filter(([s]) => bySlug.has(s)).map(([s, name]) => `<a href="/exams/${s}/">${name}</a>`).join('\n        ');
 
-  const main = `    <section class="hero"><div class="wrap">
+  const main = `    <section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="wrap hero-cols">
+      <div>
       <h1>Practice for the exam you can book today.</h1>
       <p class="lede">Free questions with every answer explained. No signup.</p>
       <form class="field home-search" id="home-search" role="search" action="/certifications/" method="get">
@@ -49,39 +59,53 @@ function homePage(m, g, index, current) {
           <input id="home-q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="For example SY0-701" />
           <button class="btn" type="submit">Find</button>
         </div>
-        <div class="home-results" id="home-results" hidden></div>
+        <div class="home-results on-paper" id="home-results" hidden></div>
         <p class="sr-only" id="home-say" role="status"></p>
       </form>
       <p class="home-picks">
         ${picks}
       </p>
       <p class="home-resume" id="home-resume" hidden></p>
+      </div>
+${q ? `      <div class="hero-side">
+      <div class="on-paper">
+${questionBlock(q, 1, { heading: 'CCNA practice question', tag: 'h2' })}
+      </div>
+      <p><a href="${practiceUrl(sample.pack.id, 'quick')}">Start a quick CCNA quiz</a></p>
+      </div>
+` : ''}    </div></section>
+
+    <section class="home-rail home-sec" aria-labelledby="h-rail"><div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="h-rail">Which version is live?</h2>
+          <p>Check your exam code before you start studying.</p>
+        </div>
+        <p class="more"><a href="/exam-changes/">See all exam changes</a></p>
+      </div>
+${renderRail(recs, m, { names: new Map(RAIL), linkRetired: true })}
     </div></section>
 
-    <section class="home-rail" aria-labelledby="h-rail"><div class="wrap">
-      <h2 id="h-rail">Which version is live?</h2>
-${renderRail(recs, m, { names: new Map(RAIL), linkRetired: true })}
-      <p><a href="/exam-changes/">See all exam changes</a></p>
-    </div></section>
-${q ? `
-    <section class="band" aria-labelledby="h-try"><div class="wrap split">
-      <div>
-        <h2 id="h-try">Try one now</h2>
-        <p>One question from our CCNA set. Pick an answer.</p>
-      </div>
-      <div class="split-main">
-${questionBlock(q, 1, { heading: 'CCNA practice question' })}
-        <p class="actions"><a class="btn" href="${practiceUrl(sample.pack.id, 'quick')}">Start a quick CCNA quiz</a></p>
+    <section class="home-sec" aria-labelledby="h-ways"><div class="wrap">
+      <div class="sec-head"><h2 id="h-ways">Three ways to practise</h2></div>
+      <div class="ways">
+${WAYS.map(([href, h, p, art], i) => `        <a class="way way-${i + 1}" href="${href}">
+          <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art}</svg>
+          <h3>${h}</h3>
+          <p>${p}</p>
+        </a>`).join('\n')}
       </div>
     </div></section>
-` : ''}
-    <section aria-labelledby="h-exams"><div class="wrap split">
-      <div>
-        <h2 id="h-exams">Exams by vendor</h2>
-        <p>We have <strong id="n-questions">${num(n.questions)}</strong> practice questions for <strong id="n-exams">${num(n.exams)}</strong> exams you can still book. These have a page of checked questions. The number is the size of the full set.</p>
-        <p><a href="/certifications/">All exams</a></p>
+
+    <section class="home-sec" aria-labelledby="h-exams"><div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="h-exams">Exams by vendor</h2>
+          <p><strong id="n-questions">${num(n.questions)}</strong> practice questions for <strong id="n-exams">${num(n.exams)}</strong> exams you can still book. The number is the size of each set.</p>
+        </div>
+        <p class="more"><a href="/certifications/">All exams</a></p>
       </div>
-      <div class="split-main home-vendors">
+      <div class="home-vendors">
 ${vendors.map(([v, ps]) => `        <div class="vendor">
           <h3><a href="/certifications/${v.id}.html">${esc(v.name)}</a></h3>
           <ul>
@@ -91,14 +115,16 @@ ${ps.map((p) => `            <li data-pack="${esc(p.id)}"><a href="${p.exam.url}
       </div>
     </div></section>
 
-    <section class="band" aria-labelledby="h-how"><div class="wrap split">
-      <h2 id="h-how">How the questions are made</h2>
-      <div class="split-main">
-        <p>Our question banks are made by a certified IT professional.</p>
-        <p>On exam pages, each question links to the official documentation it was checked against, with the date of the check.</p>
-        <p>If you think an answer is wrong, use the report link under it.</p>
+    <section class="band home-sec" aria-labelledby="h-how"><div class="wrap home-how">
+      <div>
+        <h2 id="h-how">How the questions are made</h2>
         <p><a href="/about/">More about CertQuests</a></p>
       </div>
+      <ul>
+        <li>Our question banks are made by a certified IT professional.</li>
+        <li>On exam pages, each question links to its official source, with the date of the check.</li>
+        <li>Is an answer wrong? Use the report link under it.</li>
+      </ul>
     </div></section>
 
     ${marked(current, 'cq-videos')}
