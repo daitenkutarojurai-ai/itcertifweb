@@ -6,7 +6,7 @@
  *
  * The block is plain HTML: posters served from assets/video-posters, links to YouTube. Nothing
  * from YouTube loads until a click (src/cq-videos.js swaps the poster for the player), so a page
- * with 15 videos costs ~15 small lazy images, not 15 MB of embeds. The homepage shows two Shorts.
+ * with 15 videos costs ~15 small lazy images, not 15 MB of embeds. The homepage shows four Shorts.
  *
  * A video whose `live` time is still ahead ships `hidden`; cq-videos.js reveals it in the browser
  * once the time has passed. Re-run after editing data/videos.json (idempotent):
@@ -23,7 +23,7 @@ const START = '<!-- cq-videos:start -->';
 const END = '<!-- cq-videos:end -->';
 
 const PAGES = {
-  home: { file: 'index.html', maxShorts: 2 },
+  home: { file: 'index.html', maxShorts: 4 },
   'terraform-associate': { heading: 'Terraform on video', sub: 'The podcast episodes were made for exam 003, the version before 004.', maxLongs: 4 },
   'aws-saa-c03': { heading: 'AWS on video', sub: 'The podcast series and the stories behind AWS.', maxLongs: 4 },
   'aws-cloud-practitioner': { heading: 'AWS on video', sub: 'The podcast series, AWS vs Azure and the stories behind AWS.', maxLongs: 4 },
@@ -119,7 +119,7 @@ function block(key) {
   const eps = videos.filter((v) => v.kind === 'episode');
   const shorts = videos.filter((v) => v.kind === 'short');
   const home = key === 'home';
-  // Structured data only for what the page shows: the homepage has two Shorts.
+  // Structured data only for what the page shows: the homepage has four Shorts.
   const shownLive = home ? shorts.filter(isLive).slice(0, cfg.maxShorts) : videos.filter(isLive);
   const ld = shownLive.map((v) => ({
     '@context': 'https://schema.org',
@@ -138,15 +138,15 @@ function block(key) {
   if (home) {
     return `${START}
   ${css}
-  <section class="cqv cqv-home" id="videos" aria-labelledby="cqv-h">
-    <div class="wrap split">
-      <div>
-        <h2 id="cqv-h">Watch</h2>
-        <p>Tech stories and exam tips. ${youtube}</p>
+  <section class="cqv cqv-home home-sec" id="videos" aria-labelledby="cqv-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="cqv-h">Watch</h2>
+        </div>
+        <p class="more">${youtube}</p>
       </div>
-      <div class="split-main">
       ${grid(shorts, 'cqv-grid-short', cfg.maxShorts)}
-      </div>
     </div>
   </section>
   ${tail}`;

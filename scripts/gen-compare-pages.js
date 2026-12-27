@@ -23,25 +23,25 @@ const STATUS = { live: 'Live', changing: 'Changing', retired: 'Over', unknown: '
 const NONE = '<span class="muted">Not confirmed yet</span>';
 
 const HEAD = `  <style>
-    .notice { max-width: 700px; margin: 24px 0; padding: 16px 20px; border: 2px solid var(--cq-changing); }
-    .notice p:last-child { margin: 0; }
     .cmp { table-layout: fixed; margin: 16px 0 8px; }
     .cmp tbody th { width: 22%; }
     .cmp thead th:first-child { width: 22%; }
     .cmp td { overflow-wrap: break-word; }
     .cmp .src { font-size: 15px; }
-    .picks { max-width: 700px; margin: 0; padding: 0; list-style: none; }
-    .picks li { padding: 14px 0; border-top: 1px solid var(--cq-rule); }
-    .picks li:last-child { border-bottom: 1px solid var(--cq-rule); }
+    .picks { max-width: 760px; margin: 0; padding: 0; list-style: none; }
+    .picks li { padding: 18px 0; border-top: 1px solid var(--cq-rule); }
+    .picks li:first-child { border-top: 0; }
     .picks span { display: block; }
-    .cmp-list { max-width: 700px; margin: 0; padding: 0; list-style: none; }
-    .cmp-list li { padding: 12px 0; border-bottom: 1px solid var(--cq-rule); }
-    .cmp-list a { font-weight: 600; }
+    .cq-light .wrap > .cmp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; max-width: none; margin: 0; padding: 0; list-style: none; }
+    .cmp-list li { position: relative; padding: 20px 24px; border: 1px solid var(--cq-rule); border-radius: 16px; line-height: 1.4; transition: border-color .15s, box-shadow .2s; }
+    .cmp-list li:hover { border-color: var(--cq-edge); box-shadow: var(--lift-2); }
+    .cmp-list a { font-weight: 600; letter-spacing: -0.01em; }
+    .cmp-list a::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
     @media (max-width: 760px) {
       .cmp, .cmp caption, .cmp tbody, .cmp tr, .cmp td, .cmp tbody th { display: block; width: auto; }
       .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-      .cmp tbody th { padding: 10px 12px; background: var(--cq-form); }
-      .cmp td { border-bottom-style: dotted; }
+      .cmp caption { padding: 16px 18px; }
+      .cmp tbody th { padding: 12px 18px; background: var(--cq-form); }
       .cmp td::before { content: attr(data-l); display: block; color: var(--cq-pencil); font-size: 15px; }
     }
   </style>

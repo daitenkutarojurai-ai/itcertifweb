@@ -10,7 +10,7 @@
  * Bump CACHE_VERSION to invalidate clients on next visit.
  */
 
-const CACHE_VERSION = 'v150-2026-12-22-reshape-v136';
+const CACHE_VERSION = 'v151-2026-12-27-redesign-v137';
 const RUNTIME_CACHE = `cq-runtime-${CACHE_VERSION}`;
 const PRECACHE      = `cq-precache-${CACHE_VERSION}`;
 
@@ -22,19 +22,19 @@ const PRECACHE_URLS = [
   '/exam-changes/',
   '/path.html',
   '/profile.html',
-  '/src/styles/site.css?v=136',
-  '/src/styles/main.css?v=136',
-  '/src/styles/desktop.css?v=136',
-  '/src/styles/path.css?v=136',
-  '/src/styles/profile.css?v=136',
-  '/src/cq-core.js?v=136',
-  '/src/exam.js?v=136',
-  '/src/path-progress.js?v=136',
-  '/src/path.js?v=136',
-  '/src/profile.js?v=136',
-  '/src/auth.js?v=136',
-  '/src/auth-ui.js?v=136',
-  '/src/sync.js?v=136',
+  '/src/styles/site.css?v=137',
+  '/src/styles/main.css?v=137',
+  '/src/styles/desktop.css?v=137',
+  '/src/styles/path.css?v=137',
+  '/src/styles/profile.css?v=137',
+  '/src/cq-core.js?v=137',
+  '/src/exam.js?v=137',
+  '/src/path-progress.js?v=137',
+  '/src/path.js?v=137',
+  '/src/profile.js?v=137',
+  '/src/auth.js?v=137',
+  '/src/auth-ui.js?v=137',
+  '/src/sync.js?v=137',
   '/data/cosmetics.json',
   '/src/assets/icons/favicon-96.png?v=4',
   '/src/assets/icons/favicon-32.png?v=4',

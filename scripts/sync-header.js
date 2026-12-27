@@ -32,13 +32,17 @@ function findHtml(target, out = []) {
   return out;
 }
 
-/** Links the font and site.css after every other stylesheet and inline <style> of the head. */
+/** Links the current font and site.css after every other stylesheet and inline <style> of the head. */
 function ensureHead(html) {
   const end = html.search(/<\/head>/i);
   if (end < 0) return html;
   let head = html.slice(0, end);
+  // A light page that already has both keeps its own order: the generators may put a small sheet after them.
+  const fonts = head.match(/fonts\.googleapis\.com\/css2/g) || [];
+  if (/<html\b[^>]*\bcq-light\b/.test(head) && fonts.length === 1 && head.includes(C.FONT_LINK) && head.includes('/src/styles/site.css')) return html;
   head = head.replace(/\n?[ \t]*<link rel="stylesheet" href="\/src\/styles\/site\.css[^>]*>/g, '');
-  if (!head.includes('Atkinson+Hyperlegible+Next')) head = head.replace(/\s*$/, `\n  ${C.FONT_LINK}`);
+  head = head.replace(/\n?[ \t]*<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2[^>]*>/g, '');
+  head = head.replace(/\s*$/, `\n  ${C.FONT_LINK}`);
   return `${head.replace(/\s*$/, '')}\n  ${C.SITE_CSS}\n${html.slice(end)}`;
 }
 

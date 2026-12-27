@@ -20,8 +20,8 @@
 
   /* ───── Node-type metadata ───── */
   var NODE_META = {
-    concept:   { icon: '💡', label: 'Concept',    color: '#a78bfa' },
-    quiz:      { icon: '🎯', label: 'Quiz',       color: '#60a5fa' },
+    concept:   { icon: '💡', label: 'Concept',    color: '#E3A7C4' },
+    quiz:      { icon: '🎯', label: 'Quiz',       color: '#7CC7DE' },
     minigame:  { icon: '🎮', label: 'Mini-game',  color: '#4ade80' },
     subboss:   { icon: '👹', label: 'Sub-boss',   color: '#f97316' },
     chest:     { icon: '🎁', label: 'Reward',     color: '#fde047' },
@@ -150,8 +150,8 @@
   function positionWalker(nodeEl, animate) {
     if (!walker || !nodeEl) return;
     var rect = nodeEl.getBoundingClientRect();
-    var x = rect.left + rect.width / 2 + window.scrollX;
-    var y = rect.top + window.scrollY - 14; /* sit just above the node */
+    var x = rect.left + rect.width * 0.18 + window.scrollX;
+    var y = rect.bottom + window.scrollY - 38; /* stand at the node's lower corner, clear of its label */
     walker.style.transition = animate ? 'transform 0.7s cubic-bezier(0.6, 0.05, 0.2, 1)' : 'none';
     walker.style.transform = 'translate(calc(' + x + 'px - 50%), ' + y + 'px)';
     walker.classList.add('cq-path-walker--visible');
@@ -173,7 +173,7 @@
     opts = opts || {};
     var n = opts.count || 36;
     var origin = opts.origin || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    var colors = opts.colors || ['#60a5fa','#a78bfa','#4ade80','#fbbf24','#f472b6','#22d3ee'];
+    var colors = opts.colors || ['#7CC7DE','#E3A7C4','#4ade80','#fbbf24','#f472b6','#22d3ee'];
     /* Evict oldest if at the cap — guards against DOM-leak via piles of
        burst containers when the user triggers a flurry of celebrations. */
     while (confettiContainers.length >= MAX_CONFETTI_CONTAINERS) {
@@ -244,7 +244,7 @@
     if (!cls) { chip.hidden = true; return; }
     var level = (window.cqStats && window.cqStats.get) ? (window.cqStats.get().level || 1) : 1;
     chip.textContent = cls.emoji + ' ' + window.cqClass.titleFor(cls, level);
-    try { chip.style.setProperty('--class-accent', cls.accent || '#60a5fa'); } catch (_) {}
+    try { chip.style.setProperty('--class-accent', cls.accent || '#7CC7DE'); } catch (_) {}
     chip.hidden = false;
   }
   window.addEventListener('cq:class-changed', renderPathClassChip);
@@ -307,10 +307,9 @@
       }
       var bubble = el('button', nodeAttrs, [
         el('span', { class: 'path-node-icon', text: completed ? '✓' : meta.icon }),
-        node.isFinal ? el('span', { class: 'path-node-final', text: 'FINAL' }) : null,
+        node.isFinal ? el('span', { class: 'path-node-final', text: 'Final' }) : null,
         current ? el('span', { class: 'path-node-current-pin', 'aria-hidden': 'true' }, [
-          el('span', { class: 'path-node-current-arrow', text: '▼' }),
-          el('span', { class: 'path-node-current-label', text: 'START HERE' })
+          el('span', { class: 'path-node-current-label', text: 'Start here' })
         ]) : null
       ]);
       var title = el('div', { class: 'path-node-title', text: node.title });
@@ -1161,7 +1160,7 @@
           var card = el('a', {
             class: 'path-index-card',
             href: '/path.html?pack=' + encodeURIComponent(p.packId),
-            style: '--brand-color:' + (p.brandColor || '#60a5fa')
+            style: '--brand-color:' + (p.brandColor || '#7CC7DE')
           }, [
             el('div', { class: 'path-index-icon', text: brandEmoji(p.brandName) }),
             (function () {
@@ -1377,7 +1376,7 @@
 
       /* Confetti */
       var r = chestEl.getBoundingClientRect();
-      burstConfetti({ origin: { x: r.left + r.width/2, y: r.top + r.height/2 }, count: 60, colors: ['#fde047','#fbbf24','#f97316','#a78bfa','#60a5fa'] });
+      burstConfetti({ origin: { x: r.left + r.width/2, y: r.top + r.height/2 }, count: 60, colors: ['#fde047','#fbbf24','#f97316','#E3A7C4','#7CC7DE'] });
     });
 
     continueBtn.addEventListener('click', function () {

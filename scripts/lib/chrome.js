@@ -3,9 +3,9 @@
  * the cache key, the font and stylesheet links, the header, the footer and the
  * account scripts. Used by gen-exam-pages.js, sync-header.js and retheme.js.
  */
-const VERSION = '136'; // the ?v= cache key of every .css / .js link on the site
+const VERSION = '137'; // the ?v= cache key of every .css / .js link on the site
 
-const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700;800&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap';
+const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap';
 const FONT_LINK = `<link rel="stylesheet" href="${FONT_HREF}" />`;
 const SITE_CSS = `<link rel="stylesheet" href="/src/styles/site.css?v=${VERSION}" />`;
 
@@ -87,15 +87,26 @@ const FONTS = `  <link rel="preconnect" href="https://fonts.googleapis.com" />
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/**
+ * Moves the opening of a page (breadcrumb, h1, lede, main buttons, exam finder) into the dark
+ * band that every page starts with. A `main` that does not open with .wrap and an h1 is left alone.
+ */
+const HEAD_RE = /^(\s*)<div class="wrap( reading)?">\n((?:\s*<nav class="crumbs"[^\n]*\n)?\s*<h1\b[^\n]*(?:\n\s*<p class="lede"[^\n]*)?(?:\n\s*<p(?: class="actions")?><a class="btn"[^\n]*)?(?:\n\s*<form class="finder"[\s\S]*?<\/form>)?)/;
+function withHead(main) {
+  const out = main.replace(HEAD_RE, (_, pad, reading = '', head) => `${pad}<section class="page-head"><div class="wrap">\n${head}\n${pad}</div></section>\n${pad}<div class="wrap${reading}">`);
+  return out.replace(/(<\/div><\/section>\n)\s*<div class="wrap(?: reading)?">\s*<\/div>\n?/, '$1');
+}
+
 /** A complete light page that loads only site.css. `main` is the inner HTML of <main>. */
 function page({ urlPath, title, description, index = true, main, ld = [], scripts = '', head = '', foot = footer() }) {
+  const body = withHead(main);
   const url = `https://certquests.com${urlPath}`;
   return `<!DOCTYPE html>
 <html lang="en" class="cq-light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="theme-color" content="${/class="(page-head|hero)"/.test(body) ? '#08263A' : '#FFFFFF'}" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
   <meta name="robots" content="${index ? 'index, follow, max-snippet:-1, max-image-preview:large' : 'noindex, follow'}" />
@@ -116,7 +127,7 @@ ${head}${ld.map((o) => `  <script type="application/ld+json">${JSON.stringify(o)
 ${header(urlPath)}
 
   <main id="main-content" tabindex="-1">
-${main}
+${body}
   </main>
 
 ${foot}

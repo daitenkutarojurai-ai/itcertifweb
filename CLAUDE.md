@@ -34,10 +34,17 @@ per-user data) — everything else is shipped as static assets.
 - **Stories (`/news/`):** outages told from the company's own report, and tips. No exam guides:
   exam facts live on `/exams/`. Only indexed stories are in `data/news.json`; the hub comes from
   `npm run gen-news-index`. Older articles that nobody has checked again are noindex with a notice.
-- **Look:** `src/styles/site.css`. `<html class="cq-light">` for reading pages (new pages load
-  only this file), `<html class="cq-dark">` for the quiz, path, profile and other practice
-  pages. Colours are the `--cq-*` tokens. No gradients, glows, shadows, emoji icons or vendor
-  colours; no small capital labels; statuses always carry a word.
+- **Look (redesign of 2026-12-27):** `src/styles/site.css`. Deep ocean page heads, white paper, one
+  coral button. `<html class="cq-light">` for reading pages (new pages load only this file),
+  `<html class="cq-dark">` for the quiz, path, profile and other practice pages. Colours are the
+  `--cq-*` tokens; `.hero` and `.page-head` switch them to the dark values and `.on-paper` switches
+  them back inside a dark area. Coral `#FF8F6B` is for the main action only, with dark ink on it.
+  Font: Hanken Grotesk, with JetBrains Mono for commands only. Cards have a 16 to 24px radius and a thin
+  line; a soft shadow is for things that lift. No colour gradients, glows or vendor colours; no small
+  capital labels; no text under 12.5px; statuses are tinted pills and always carry a word.
+- **Page head:** `page()` in `scripts/lib/chrome.js` moves the breadcrumb, title, lede, buttons and
+  finder of a generated page into the dark `.page-head` by itself (`withHead`). The engraving behind it is
+  `src/assets/engraving.svg`, written by `node scripts/gen-engraving.js`.
 - **Header, footer, cache key:** one source, `scripts/lib/chrome.js`. Apply it with
   `node scripts/sync-header.js <folders or files>`. A footer marked `data-custom` is kept.
 - **Old dark pages:** `node scripts/retheme.js <folders or files>` moves them to light and
@@ -279,7 +286,7 @@ package.json              npm test / npm run gen-paths / npm run build-core
   `audit-mobile.js` `EXPECTED_VERSION` + `mascot-loader.js` `SRC` const.
   Service worker uses **stale-while-revalidate** for own-origin JS/CSS
   (safe because versioned URLs are unique cache keys per deploy). One
-  source of truth — `VERSION` in `scripts/lib/chrome.js` (`136` since the reshape).
+  source of truth — `VERSION` in `scripts/lib/chrome.js` (`137` since the redesign).
   ```
   grep -rlE '\.(css|js)\?v=N' --include="*.html" . | \
     xargs -r sed -i -E 's#(\.(css|js))\?v=N#\1?v=N+1#g'

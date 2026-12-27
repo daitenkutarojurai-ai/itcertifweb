@@ -16,11 +16,13 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const time = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `<time datetime="${iso}">${d} ${MONTHS[m - 1]} ${y}</time>`; };
 
 const HEAD = `  <style>
-    .stories { max-width: 700px; margin: 0; padding: 0; list-style: none; }
-    .stories li { padding: 18px 0; border-top: 1px solid var(--cq-rule); }
-    .stories li:last-child { border-bottom: 1px solid var(--cq-rule); }
-    .stories h3 { margin: 0 0 4px; font-size: 21px; line-height: 1.35; }
-    .stories p { margin: 0; }
+    .cq-light .wrap > .stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; max-width: none; margin: 0; padding: 0; list-style: none; }
+    .stories li { position: relative; display: flex; flex-direction: column; padding: 26px 28px; border: 1px solid var(--cq-rule); border-radius: 20px; transition: border-color .15s, box-shadow .2s; }
+    .stories li:hover { border-color: var(--cq-edge); box-shadow: var(--lift-2); }
+    .stories h3 { margin: 0 0 10px; font-size: 22px; font-weight: 600; line-height: 1.25; }
+    .stories h3 a::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+    .stories p { margin: 0 0 18px; color: var(--cq-pencil); font-size: 16px; }
+    .stories .muted { margin: auto 0 0; }
   </style>
 `;
 

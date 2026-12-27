@@ -168,7 +168,7 @@ function railRow(rec, status, m, ax, o) {
     src.url ? `<a href="${esc(src.url)}" rel="noopener">${src.official ? 'Vendor source' : 'Source (not the vendor)'}</a>${src.checked_on ? `, checked ${time(src.checked_on)}` : ''}` : 'No source recorded',
   ].filter(Boolean).join(' ')}</p>` : '';
   return `      <li class="vr-row"${o.detail ? ` id="x-${rec.slug}"` : ''}${rec.last_day && status !== 'retired' ? ` data-last-day="${rec.last_day}"` : ''} data-find="${esc([title(rec), rec.code, rec.vendor, rec.pack_id, rec.slug].filter(Boolean).join(' ').toLowerCase())}">
-        <p class="vr-name">${href ? `<a href="${href}">${name}</a>` : name} <span class="st st-${status}">${STATUS[status]}</span></p>
+        <p class="vr-name">${href ? `<a href="${href}">${name}</a>` : `<span>${name}</span>`} <span class="st st-${status}">${STATUS[status]}</span></p>
         <div class="vr-track${early ? ' vr-both' : ''}" aria-hidden="true">${bars.join('')}<span class="vr-now"></span></div>
         <p class="vr-dates">${dateText(rec, status, m.today)}</p>${detail}
       </li>`;
