@@ -28,7 +28,7 @@ const row = (r) => `<tr><th>${esc(r.p)}</th><td>${r.bad}</td></tr>`;
 
 const cards = [
   ...stories.map((s) => [s.slug, card(s.sea, s.slug, s.small, s.big)]),
-  ['home', card(by.get('xz-backdoor').sea, 'xz-backdoor', 'Small mistakes that broke the internet.', 'True stories, and you can try every mistake yourself.')],
+  ['home', `<section class="home" style="--sea:#08263A"><img src="file://${ROOT}/src/assets/hero/dominoes-wide.webp" alt=""><div><h1>Small mistakes that broke the internet.</h1></div><b>CertQuests</b></section>`],
   ['stories', card(by.get('crowdstrike-outage').sea, 'crowdstrike-outage', 'It started with something tiny', `${stories.length} famous hacks, outages and bugs you can try yourself.`)],
   ['daily', `<section class="daily" style="--sea:#08263A"><span>${['iloveyou', 'heartbleed', 'left-pad-broke-the-internet', 'mirai', 'facebook-bgp-outage-2021'].map((x) => `<img src="${pic(x)}" alt="">`).join('')}</span><div><h1>Daily five</h1><p>Five hacks, outages and bugs. Which came first?</p></div><b>CertQuests</b></section>`],
   ['password', `<section class="pw" style="--sea:#D9EEF5"><div><h1>How long would your password last?</h1></div><table>${S.exampleRows(['P@ssw0rd!', 'kV7#pq2Z', 'lamp river cactus monday violin']).map(row).join('')}</table><b>CertQuests</b></section>`],
@@ -42,6 +42,7 @@ div{position:absolute;left:64px;top:60px;width:560px}
 h1{margin:0;font-size:84px;font-weight:600;line-height:1;letter-spacing:-.045em;text-wrap:balance}
 p{margin:22px 0 0;max-width:500px;font-size:36px;line-height:1.25;letter-spacing:-.015em;color:#D5E3EA;text-wrap:pretty}
 b{position:absolute;left:64px;bottom:52px;font-size:30px;font-weight:600;letter-spacing:-.02em}
+.home>img{width:100%;-webkit-mask:none}
 .daily span{position:absolute;top:64px;left:64px;right:64px;display:flex;gap:28px}
 .daily span::before{content:"";position:absolute;top:50%;left:0;right:0;height:3px;background:#7CC7DE}
 .daily span img{position:relative;width:192px;height:192px;object-fit:cover;border:7px solid #08263A;border-radius:50%;box-sizing:border-box}

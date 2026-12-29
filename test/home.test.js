@@ -24,7 +24,15 @@ test('home: under 45 KB, six sections, at most 450 words outside the exam list',
 
 test('home: stories come before the exams', () => {
   const at = (x) => { const i = main.indexOf(x); assert.ok(i > 0, x); return i; };
-  assert.ok(at('data-demo="xz"') < at('id="h-stories"') && at('id="h-stories"') < at('id="h-exams"'));
+  assert.ok(at('id="dom"') < at('id="h-stories"') && at('id="h-stories"') < at('data-demo="xz"') && at('data-demo="xz"') < at('id="h-exams"'));
+});
+
+test('home: the dominoes are on disk and small enough for a phone', () => {
+  const files = html.match(/\/src\/assets\/hero\/[\w.-]+/g);
+  assert.deepEqual([...new Set(files)].sort(), ['tall.mp4', 'tall.webp', 'wide.mp4', 'wide.webp'].map((f) => `/src/assets/hero/dominoes-${f}`));
+  for (const [f, kb] of [['tall.webp', 40], ['wide.webp', 80], ['tall.mp4', 500], ['wide.mp4', 900]]) {
+    assert.ok(fs.statSync(path.join(ROOT, 'src/assets/hero', `dominoes-${f}`)).size < kb * 1024, f);
+  }
 });
 
 test('home: every number comes from data/index.json', () => {

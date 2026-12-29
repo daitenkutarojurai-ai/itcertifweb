@@ -10,7 +10,7 @@
  * Bump CACHE_VERSION to invalidate clients on next visit.
  */
 
-const CACHE_VERSION = 'v152-2026-12-29-stories-v138';
+const CACHE_VERSION = 'v153-2026-12-29-dominoes-v139';
 const RUNTIME_CACHE = `cq-runtime-${CACHE_VERSION}`;
 const PRECACHE      = `cq-precache-${CACHE_VERSION}`;
 
@@ -25,23 +25,23 @@ const PRECACHE_URLS = [
   '/exam-changes/',
   '/path.html',
   '/profile.html',
-  '/src/styles/site.css?v=138',
-  '/src/styles/stories.css?v=138',
-  '/src/styles/main.css?v=138',
-  '/src/styles/desktop.css?v=138',
-  '/src/styles/path.css?v=138',
-  '/src/styles/profile.css?v=138',
-  '/src/cq-core.js?v=138',
-  '/src/story-demos.js?v=138',
-  '/src/daily-five.js?v=138',
-  '/src/password-score.js?v=138',
-  '/src/exam.js?v=138',
-  '/src/path-progress.js?v=138',
-  '/src/path.js?v=138',
-  '/src/profile.js?v=138',
-  '/src/auth.js?v=138',
-  '/src/auth-ui.js?v=138',
-  '/src/sync.js?v=138',
+  '/src/styles/site.css?v=139',
+  '/src/styles/stories.css?v=139',
+  '/src/styles/main.css?v=139',
+  '/src/styles/desktop.css?v=139',
+  '/src/styles/path.css?v=139',
+  '/src/styles/profile.css?v=139',
+  '/src/cq-core.js?v=139',
+  '/src/story-demos.js?v=139',
+  '/src/daily-five.js?v=139',
+  '/src/password-score.js?v=139',
+  '/src/exam.js?v=139',
+  '/src/path-progress.js?v=139',
+  '/src/path.js?v=139',
+  '/src/profile.js?v=139',
+  '/src/auth.js?v=139',
+  '/src/auth-ui.js?v=139',
+  '/src/sync.js?v=139',
   '/data/cosmetics.json',
   '/src/assets/icons/favicon-96.png?v=4',
   '/src/assets/icons/favicon-32.png?v=4',
@@ -112,6 +112,9 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle GET; skip everything else (POST, etc.)
   if (req.method !== 'GET') return;
+
+  // Films are asked for in pieces (Range), which the cache cannot hold.
+  if (req.destination === 'video' || req.headers.has('range')) return;
 
   const url = new URL(req.url);
 

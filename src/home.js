@@ -1,5 +1,6 @@
 /**
  * src/home.js — the homepage. Everything on the page can be read and used without this file; it adds
+ *  - the fall of the dominoes at the top, when somebody pushes the small one
  *  - answers under the search field, from data/index.json (retired codes included)
  *  - a "continue" line for someone who has practised here before
  *  - the newsletter form
@@ -12,6 +13,69 @@
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var day = function (iso) { var p = iso.split('-'); return Number(p[2]) + ' ' + MONTHS[p[1] - 1] + ' ' + p[0]; };
   var isoDay = function (ms) { return new Date(ms).toISOString().slice(0, 10); };
+
+  /* The dominoes: a film without sound, loaded when the page is quiet, played only on request */
+  (function () {
+    var hero = $('dom'), push = $('dom-push'), out = $('dom-say');
+    if (!hero || !push) return;
+    var film = hero.querySelector('video'), art = hero.querySelector('.dom-art');
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var LABEL = push.textContent, HIT = 2.3, state = 'up';          // up, falling, down
+
+    function load() {
+      if (film.src) return;
+      film.src = film.getAttribute(matchMedia('(max-width: 860px)').matches ? 'data-tall' : 'data-wide');
+      film.preload = 'auto';
+      film.load();
+    }
+    function down() {
+      state = 'down';
+      push.textContent = 'Stand them up again';
+      out.textContent = 'One small push was enough. Every story here starts with something that small.';
+    }
+    function failed() {
+      state = 'up';
+      film.classList.remove('on');
+      film.removeAttribute('src');
+      out.textContent = 'The film did not load. Check your connection and push again.';
+    }
+    function watch() {                                             // the page shakes when the giant lands
+      if (state !== 'falling') return;
+      if (film.currentTime >= HIT) { hero.classList.add('hit'); return; }
+      requestAnimationFrame(watch);
+    }
+    function go() {
+      if (state === 'falling') return;
+      if (state === 'down') {
+        state = 'up';
+        film.classList.remove('on');
+        hero.classList.remove('hit');
+        push.textContent = LABEL;
+        out.textContent = '';
+        return;
+      }
+      load();
+      state = 'falling';
+      out.textContent = '';
+      if (still) {                                                 // reduced motion: straight to the end
+        var end = function () { film.currentTime = Math.max(0, film.duration - 0.05); film.classList.add('on'); down(); };
+        if (film.readyState > 0) end(); else film.addEventListener('loadedmetadata', end, { once: true });
+        return;
+      }
+      film.currentTime = 0;
+      var p = film.play();
+      if (p && p.catch) p.catch(function () { if (state === 'falling') failed(); });
+    }
+    film.addEventListener('playing', function () { if (state === 'falling') { film.classList.add('on'); watch(); } });
+    film.addEventListener('ended', down);
+    film.addEventListener('error', function () { if (state === 'falling') failed(); });
+    push.addEventListener('click', go);
+    art.addEventListener('click', go);
+    push.addEventListener('pointerenter', load);
+    push.addEventListener('focus', load);
+    var net = navigator.connection || {};
+    if (!net.saveData) window.addEventListener('load', function () { setTimeout(load, 1500); });
+  })();
 
   /* pack id -> exam page, from the static list */
   var pages = {};
