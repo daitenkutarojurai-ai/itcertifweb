@@ -1,13 +1,27 @@
 # CertQuests — Claude Project Brief
 
-Free practice-test for IT certifications (AWS, Azure, Cisco, CompTIA, GCP,
-Kubernetes, etc.). Static HTML/CSS/vanilla-JS, deployed to GitHub Pages by
+True stories of hacks, outages and bugs with playable demos, and free practice
+tests for IT certifications (AWS, Azure, Cisco, CompTIA, GCP, Kubernetes, etc.). Static HTML/CSS/vanilla-JS, deployed to GitHub Pages by
 `.github/workflows/static.yml`. The only server-side surface is Supabase (auth +
 per-user data) — everything else is shipped as static assets.
 
 ## Site rules since the reshape (2026-12-22)
 
-**Purpose:** real practice questions per exam, and whether an exam code is still live.
+**Purpose (changed 2026-12-29):** true stories of hacks, outages and bugs that started with something
+small, each with the mistake to try yourself. The practice exams stay, as an optional second part.
+Reason: almost nobody found the exam pages, while the outage and hack videos did best.
+
+- **Stories:** `data/stories.json` is the only source. `npm run gen-stories` writes `/stories/<slug>/`,
+  the four older ones under `/news/<slug>/` (videos link there, so they keep that address), `/stories/`,
+  its feed, `/daily/` and `/password/`. Never edit those pages by hand; a test compares them.
+  A new story needs: a sourced report for every fact, `small` + `big` that read as one sentence, a
+  still-life picture (one object, dark blue, FLUX.2) in `src/assets/stories/` as `<slug>.webp` 1344 x 1088
+  and `<slug>-640.webp`, its edge colour in `sea`, a demo in `src/story-demos.js`, and
+  `node scripts/og-stories.js` for the sharing picture. Invented names or numbers in a demo are said to be invented.
+- **Daily five:** `src/daily-five.js` picks from every story date plus `extra` in `data/stories.json`.
+  Adding an event changes the games to come, so add several at once.
+- **Password test:** `src/password-score.js`, no dependency, nothing leaves the browser.
+- **Homepage:** `scripts/lib/home-page.js`, written by `npm run gen-exams`. Stories first, exams last.
 
 - **Data first.** `data/exams.json` holds the status, dates, facts, sources and static
   question ids of each exam. `node scripts/gen-exam-pages.js` (`npm run gen-exams`) writes
@@ -31,9 +45,8 @@ per-user data) — everything else is shipped as static assets.
   `data/comparisons/*.json`; `npm run gen-careers` and `npm run gen-compare` write the pages and
   take status and dates from `data/exams.json`. No salary, pass rate or market figure without a
   linked source.
-- **Stories (`/news/`):** outages told from the company's own report, and tips. No exam guides:
-  exam facts live on `/exams/`. Only indexed stories are in `data/news.json`; the hub comes from
-  `npm run gen-news-index`. Older articles that nobody has checked again are noindex with a notice.
+- **Tips (`/news/`):** short guides. No exam guides: exam facts live on `/exams/`. Only indexed pages
+  are in `data/news.json` (the four outages stay in it); the hub comes from `npm run gen-news-index`. Older articles that nobody has checked again are noindex with a notice.
 - **Look (redesign of 2026-12-27):** `src/styles/site.css`. Deep ocean page heads, white paper, one
   coral button. `<html class="cq-light">` for reading pages (new pages load only this file),
   `<html class="cq-dark">` for the quiz, path, profile and other practice pages. Colours are the
@@ -97,7 +110,8 @@ train.html                Quiz runtime. ?pack=<id> alone starts the quick quiz (
 reset-password.html       Supabase recovery callback page.
 404.html, contact.html, privacy-policy.html, stats.html (deprecated redirect)
 
-exams/, exam-changes/, certifications/, careers/, compare/, news/, learning/,
+stories/, daily/, password/, news/,
+exams/, exam-changes/, certifications/, careers/, compare/, learning/,
 cheatsheets/, study-planner/, career-quiz/, leaderboard/
                           Content + tools, most produced by `scripts/gen-*.js`.
 Every other folder with an index.html (old salary, tool and story sections)
@@ -110,7 +124,7 @@ data/paths/_skipped.json  Structured report: WHY each pack was skipped.
 data/cosmetics.json       Hat catalog (13 hats — chapter rewards + level gates).
 data/concept-library.json Hand-authored teaching primers keyed by tag
                           (45 entries — covers ~87% of concept nodes).
-data/index.json, data/exams.json, data/courses.json, data/comparisons/*,
+data/stories.json, data/index.json, data/exams.json, data/courses.json, data/comparisons/*,
 data/careers.json, data/careers-interview.json, data/news.json, data/redirects.json
                           Content datasets driving the generated surfaces.
 data/labs/*, data/jobs/*, data/interview/*
@@ -195,7 +209,9 @@ scripts/
   cert-pack-ctas.js       Only runs gen-exam-pages.js now.
   gen-compare-pages.js    /compare/ pages.
   gen-career-pages.js     /careers/ hub, roadmaps, interview pages.
-  gen-news-index.js       /news/ hub (Stories); the deploy workflow runs it too.
+  gen-news-index.js       /news/ hub (Tips); the deploy workflow runs it too.
+  gen-stories.js          /stories/, /daily/, /password/ and the four outages in /news/ (--check).
+  og-stories.js           Sharing pictures of the stories; needs google-chrome and ffmpeg.
   gen-redirects.js        Stub pages from data/redirects.json (--check only compares).
   gen-sitemap.js          sitemap.xml from the indexable pages (--check only compares).
   social-weekly.cjs       Weekly practice question for Facebook and Instagram; --dry-run --weeks 8
@@ -286,7 +302,7 @@ package.json              npm test / npm run gen-paths / npm run build-core
   `audit-mobile.js` `EXPECTED_VERSION` + `mascot-loader.js` `SRC` const.
   Service worker uses **stale-while-revalidate** for own-origin JS/CSS
   (safe because versioned URLs are unique cache keys per deploy). One
-  source of truth — `VERSION` in `scripts/lib/chrome.js` (`137` since the redesign).
+  source of truth — `VERSION` in `scripts/lib/chrome.js` (`138` since the stories).
   ```
   grep -rlE '\.(css|js)\?v=N' --include="*.html" . | \
     xargs -r sed -i -E 's#(\.(css|js))\?v=N#\1?v=N+1#g'

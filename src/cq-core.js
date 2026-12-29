@@ -1,4 +1,4 @@
-/* CertQuests core bundle — generated 2026-12-27T19:34:58.536Z
+/* CertQuests core bundle — generated 2026-12-29T17:43:24.322Z
  *
  * This file is concatenated by scripts/build-core.js. Do not edit by hand;
  * edit the source modules in src/*.js and re-run `npm run build-core`.
@@ -2127,14 +2127,15 @@ if (typeof module !== 'undefined' && module.exports) {
         '<button type="button" class="mobile-menu-auth" id="cq-mobile-auth" hidden>' +
           '<span class="mobile-menu-auth-label">Sign in</span>' +
         '</button>' +
-        '<a href="/certifications/">Exams</a>' +
+        '<a href="/stories/">Stories</a>' +
+        '<a href="/daily/">Daily five</a>' +
+        '<a href="/password/">Password test</a>' +
+        '<div class="mobile-menu-divider"></div>' +
+        '<a href="/certifications/">Practice exams</a>' +
         '<a href="/exam-changes/">Exam changes</a>' +
         '<a href="/learning/">Courses</a>' +
-        '<a href="/careers/">Careers</a>' +
-        '<div class="mobile-menu-divider"></div>' +
-        '<a href="/news/">Stories</a>' +
         '<a href="/cheatsheets/">Cheatsheets</a>' +
-        '<a href="/study-planner/">Study planner</a>' +
+        '<a href="/careers/">Careers</a>' +
         '<a href="/profile.html">My progress</a>' +
         '<a href="/contact.html">Contact</a>' +
         '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">Android app</a>' +

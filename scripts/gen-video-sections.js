@@ -125,7 +125,7 @@ function block(key) {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',
     name: v.title,
-    description: `${v.title}. A CertQuests video for IT certification candidates.`,
+    description: `${v.title}. A short CertQuests video.`,
     thumbnailUrl: `https://certquests.com/assets/video-posters/${v.poster || v.id}.webp`,
     uploadDate: v.live,
     embedUrl: `https://www.youtube.com/embed/${v.id}`,

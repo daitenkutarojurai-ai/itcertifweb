@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * scripts/gen-news-index.js — builds the Stories hub, news/index.html, from data/news.json.
+ * scripts/gen-news-index.js — builds the Tips page, news/index.html, from data/news.json.
  *
  *   node scripts/gen-news-index.js        (npm run gen-news-index)
  *
- * The deploy workflow runs it too, so the page always matches the feed. Two lists: outages
- * (category "outage") and everything else. A story that is noindex must not be in the feed.
+ * The deploy workflow runs it too, so the page always matches the feed. The outages in the feed
+ * (category "outage") are stories: they keep their address under /news/, but /stories/ lists
+ * them (scripts/gen-stories.js). A tip that is noindex must not be in the feed.
  */
 const fs = require('fs');
 const path = require('path');
@@ -19,35 +20,32 @@ const HEAD = `  <style>
     .cq-light .wrap > .stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; max-width: none; margin: 0; padding: 0; list-style: none; }
     .stories li { position: relative; display: flex; flex-direction: column; padding: 26px 28px; border: 1px solid var(--cq-rule); border-radius: 20px; transition: border-color .15s, box-shadow .2s; }
     .stories li:hover { border-color: var(--cq-edge); box-shadow: var(--lift-2); }
-    .stories h3 { margin: 0 0 10px; font-size: 22px; font-weight: 600; line-height: 1.25; }
-    .stories h3 a::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
+    .stories h2 { margin: 0 0 10px; font-size: 22px; font-weight: 600; line-height: 1.25; }
+    .stories h2 a::after { content: ''; position: absolute; inset: 0; border-radius: 20px; }
     .stories p { margin: 0 0 18px; color: var(--cq-pencil); font-size: 16px; }
     .stories .muted { margin: auto 0 0; }
   </style>
 `;
 
 const item = (a) => `        <li>
-          <h3><a href="${esc(a.url || `/news/${a.id}/`)}">${esc(a.title)}</a></h3>
+          <h2><a href="${esc(a.url || `/news/${a.id}/`)}">${esc(a.title)}</a></h2>
           <p>${esc(a.excerpt || '')}</p>
           <p class="muted">${time(a.date)}</p>
         </li>`;
 
 function render(articles) {
   const list = articles.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  const section = (h, xs) => (xs.length ? `      <h2>${h}</h2>
-      <ul class="stories">
-${xs.map(item).join('\n')}
-      </ul>` : '');
   const main = `    <div class="wrap">
-      <h1>Stories</h1>
-      <p class="lede">Real outages told from the companies' own reports, and short tips for everyday work.</p>
-${section('Outages', list.filter((a) => a.category === 'outage'))}
-${section('Tips', list.filter((a) => a.category !== 'outage'))}
-      <p style="margin-top:32px">Looking for exam news? See <a href="/exam-changes/">exam changes and last dates</a>.</p>
+      <h1>Tips for everyday work</h1>
+      <p class="lede">Short guides for people who work with Linux, Kubernetes, AWS and Terraform.</p>
+      <ul class="stories">
+${list.filter((a) => a.category !== 'outage').map(item).join('\n')}
+      </ul>
+      <p style="margin-top:32px">Looking for the outages and hacks? They are in <a href="/stories/">Stories</a>. For exam news, see <a href="/exam-changes/">exam changes and last dates</a>.</p>
     </div>`;
   return page({
-    urlPath: '/news/', title: 'Stories: IT outages and short tips | CertQuests',
-    description: 'How GitLab lost a database, how one typo stopped Amazon S3, how Facebook vanished from the internet, and short tips on Linux, Kubernetes, AWS and Terraform.',
+    urlPath: '/news/', title: 'Tips for Linux, Kubernetes, AWS and Terraform | CertQuests',
+    description: 'Short guides for everyday IT work: Linux commands, kubectl, Dockerfiles, unused AWS resources, Terraform features, BGP and how to study. Free to read.',
     main, head: HEAD,
   });
 }
@@ -55,7 +53,7 @@ ${section('Tips', list.filter((a) => a.category !== 'outage'))}
 function main() {
   const { articles } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/news.json'), 'utf8'));
   fs.writeFileSync(path.join(ROOT, 'news/index.html'), render(articles));
-  console.log(`gen-news-index: ${articles.length} stories`);
+  console.log(`gen-news-index: ${articles.length} entries`);
 }
 
 module.exports = { render };
