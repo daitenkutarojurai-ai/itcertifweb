@@ -321,7 +321,7 @@
     svg.setAttribute('viewBox', '0 0 560 250'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Mars seen from the side with the path of the probe'); svg.setAttribute('class', 'mars');
     svg.innerHTML = '<circle class="m-air" cx="280" cy="560" r="410"/><circle class="m-ball" cx="280" cy="560" r="370"/>' +
       '<path class="m-path" data-u="n" pathLength="1" d="M-10 20 Q 290 128 570 34"/><path class="m-path" data-u="p" pathLength="1" d="M-10 20 Q 170 152 292 162"/>' +
-      '<text x="280" y="234" text-anchor="middle">Mars</text><text x="548" y="136" text-anchor="end">80 km, the lowest safe height</text>';
+      '<text x="280" y="234" text-anchor="middle">Mars</text><text x="548" y="136" text-anchor="end">80 km limit</text>';
     var acts = row(btn('Newtons', function () { fly('n'); }), btn('Pounds', function () { fly('p'); }, true));
     function fly(u) {
       svg.classList.remove('fly-n', 'fly-p'); void svg.getBoundingClientRect(); svg.classList.add('fly-' + u);
