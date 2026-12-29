@@ -30,8 +30,8 @@
     }
     function down() {
       state = 'down';
-      push.textContent = 'Stand them up again';
-      out.textContent = 'One small push was enough. Every story here starts with something that small.';
+      push.textContent = 'Stand them up';
+      out.textContent = 'One small push was enough. Every story here starts that small.';
     }
     function failed() {
       state = 'up';
@@ -57,17 +57,13 @@
       load();
       state = 'falling';
       out.textContent = '';
-      if (still) {                                                 // reduced motion: straight to the end
-        var end = function () { film.currentTime = Math.max(0, film.duration - 0.05); film.classList.add('on'); down(); };
-        if (film.readyState > 0) end(); else film.addEventListener('loadedmetadata', end, { once: true });
-        return;
-      }
-      film.currentTime = 0;
+      if (film.currentTime) film.currentTime = 0;
+      film.playbackRate = still ? 8 : 1;                           // reduced motion: only the end is shown
       var p = film.play();
       if (p && p.catch) p.catch(function () { if (state === 'falling') failed(); });
     }
-    film.addEventListener('playing', function () { if (state === 'falling') { film.classList.add('on'); watch(); } });
-    film.addEventListener('ended', down);
+    film.addEventListener('playing', function () { if (state === 'falling' && !still) { film.classList.add('on'); watch(); } });
+    film.addEventListener('ended', function () { film.classList.add('on'); down(); });
     film.addEventListener('error', function () { if (state === 'falling') failed(); });
     push.addEventListener('click', go);
     art.addEventListener('click', go);
