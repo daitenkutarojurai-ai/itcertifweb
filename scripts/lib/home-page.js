@@ -37,18 +37,18 @@ function homePage(m, g, index, current) {
   const picks = PICKS.filter(([s]) => slugs.has(s)).map(([s, name]) => `<a href="/exams/${s}/">${name}</a>`).join('\n        ');
   const exams = m.vendors.flatMap((v) => v.packs.filter((p) => p.exam && p.exam.indexable));
 
-  const main = `    <section class="hero hero-try"><div class="hero-art" aria-hidden="true"></div><div class="wrap hero-cols">
-      <div>
+  const main = `    <section class="hero hero-dom" id="dom">
+      <div class="dom-art" aria-hidden="true">
+        <picture><source media="(max-width: 860px)" srcset="/src/assets/hero/dominoes-tall.webp" width="900" height="700"><img src="/src/assets/hero/dominoes-wide.webp" width="1600" height="840" alt="" fetchpriority="high"></picture>
+        <video muted playsinline preload="none" width="1600" height="840" data-wide="/src/assets/hero/dominoes-wide.mp4" data-tall="/src/assets/hero/dominoes-tall.mp4"></video>
+      </div>
+      <div class="wrap">
         <h1>Small mistakes that broke the internet.</h1>
         <p class="lede">The true stories behind famous hacks, outages and bugs. Every one comes with the mistake, so you can make it yourself.</p>
-        <p class="actions"><a class="btn btn-2" href="/stories/">All ${data.stories.length} stories</a><a class="btn btn-2" href="/daily/">Play the daily five</a></p>
+        <p class="actions"><button class="btn" type="button" id="dom-push">Push the small one</button><a class="btn btn-2" href="/stories/">All ${data.stories.length} stories</a></p>
+        <p class="dom-say" id="dom-say" role="status"></p>
       </div>
-      <div class="hero-side on-paper">
-        <h2>One of these two logins hides a real backdoor.</h2>
-        <p>Press both. Can you feel which one?</p>
-        <div class="demo-stage" data-demo="xz" data-more="/stories/xz-backdoor/"><p>${esc(story('xz-backdoor').demo.off)} <a href="/stories/xz-backdoor/">Read how that half second was noticed</a>.</p></div>
-      </div>
-    </div></section>
+    </section>
 
     <section class="home-sec" aria-labelledby="h-stories"><div class="wrap">
       <div class="sec-head">
@@ -63,6 +63,13 @@ function homePage(m, g, index, current) {
     <section class="home-sec" aria-labelledby="h-play"><div class="wrap">
       <h2 class="sr-only" id="h-play">Two minutes to spare?</h2>
       <div class="play">
+        <div class="play-x">
+          <div>
+            <h3>One of these two logins hides a real backdoor</h3>
+            <p>Press both. Can you feel which one?</p>
+          </div>
+          <div class="demo-stage" data-demo="xz" data-more="/stories/xz-backdoor/"><p>${esc(story('xz-backdoor').demo.off)} <a href="/stories/xz-backdoor/">Read how that half second was noticed</a>.</p></div>
+        </div>
         <a class="play-d" href="/daily/">
           <span class="play-line" aria-hidden="true">${LINE.map((s) => S.img(story(s))).join('')}</span>
           <h3>Daily five</h3>
@@ -142,7 +149,7 @@ ${exams.map((p) => `        <li data-pack="${esc(p.id)}"><a href="${p.exam.url}"
     main,
     foot: footer({ extra }),
     head: `${S.CSS}${S.FEED}  <meta name="referrer" content="strict-origin-when-cross-origin" />\n`,
-    ogImage: '/src/assets/og/stories/home.jpg?v=1',
+    ogImage: '/src/assets/og/stories/home.jpg?v=2',
     ld: [
       { '@context': 'https://schema.org', '@type': 'WebSite', name: 'CertQuests', url: 'https://certquests.com/' },
       { '@context': 'https://schema.org', '@type': 'Organization', name: 'CertQuests', url: 'https://certquests.com/', logo: 'https://certquests.com/src/assets/icons/favicon-512.png' },

@@ -22,6 +22,10 @@ Reason: almost nobody found the exam pages, while the outage and hack videos did
   Adding an event changes the games to come, so add several at once.
 - **Password test:** `src/password-score.js`, no dependency, nothing leaves the browser.
 - **Homepage:** `scripts/lib/home-page.js`, written by `npm run gen-exams`. Stories first, exams last.
+  The dominoes at the top are a Blender scene: `scripts/blender/hero-dominoes.py` (the fall is calculated
+  there), then `scripts/blender/hero-files.sh`. Files in `src/assets/hero/`, player in `src/home.js`; `HIT` there
+  is the second the giant lands (`LANDS` / 30). The film plays only when a visitor pushes the small one.
+- **Pictures:** the objects are AI pictures and the dominoes are 3D; `/about/` says so. Keep that true.
 
 - **Data first.** `data/exams.json` holds the status, dates, facts, sources and static
   question ids of each exam. `node scripts/gen-exam-pages.js` (`npm run gen-exams`) writes
@@ -211,6 +215,7 @@ scripts/
   gen-career-pages.js     /careers/ hub, roadmaps, interview pages.
   gen-news-index.js       /news/ hub (Tips); the deploy workflow runs it too.
   gen-stories.js          /stories/, /daily/, /password/ and the four outages in /news/ (--check).
+  blender/                The 3D dominoes of the homepage (needs Blender 5 and ffmpeg).
   og-stories.js           Sharing pictures of the stories; needs google-chrome and ffmpeg.
   gen-redirects.js        Stub pages from data/redirects.json (--check only compares).
   gen-sitemap.js          sitemap.xml from the indexable pages (--check only compares).
@@ -302,7 +307,7 @@ package.json              npm test / npm run gen-paths / npm run build-core
   `audit-mobile.js` `EXPECTED_VERSION` + `mascot-loader.js` `SRC` const.
   Service worker uses **stale-while-revalidate** for own-origin JS/CSS
   (safe because versioned URLs are unique cache keys per deploy). One
-  source of truth — `VERSION` in `scripts/lib/chrome.js` (`138` since the stories).
+  source of truth — `VERSION` in `scripts/lib/chrome.js` (`139` since the dominoes).
   ```
   grep -rlE '\.(css|js)\?v=N' --include="*.html" . | \
     xargs -r sed -i -E 's#(\.(css|js))\?v=N#\1?v=N+1#g'
