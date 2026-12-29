@@ -3,7 +3,7 @@
  * the cache key, the font and stylesheet links, the header, the footer and the
  * account scripts. Used by gen-exam-pages.js, sync-header.js and retheme.js.
  */
-const VERSION = '137'; // the ?v= cache key of every .css / .js link on the site
+const VERSION = '138'; // the ?v= cache key of every .css / .js link on the site
 
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap';
 const FONT_LINK = `<link rel="stylesheet" href="${FONT_HREF}" />`;
@@ -11,15 +11,21 @@ const SITE_CSS = `<link rel="stylesheet" href="/src/styles/site.css?v=${VERSION}
 
 // Four items only. Everything else lives in the drawer (src/menu.js) and the footer.
 const NAV = [
-  { href: '/certifications/', label: 'Exams', match: /^\/(certifications|exams)\// },
-  { href: '/exam-changes/', label: 'Exam changes', match: /^\/exam-changes\// },
-  { href: '/learning/', label: 'Courses', match: /^\/learning\// },
-  { href: '/careers/', label: 'Careers', match: /^\/careers\// },
+  { href: '/stories/', label: 'Stories', match: /^\/(stories|news\/(facebook-bgp|gitlab-database|aws-s3-outage|left-pad))/ },
+  { href: '/daily/', label: 'Daily five', match: /^\/daily\// },
+  { href: '/password/', label: 'Password test', match: /^\/password\// },
+  { href: '/certifications/', label: 'Practice exams', match: /^\/(certifications|exams|exam-changes|learning)\// },
 ];
 
 const FOOTER_LINKS = [
-  ['Practise', [
-    ['/certifications/', 'Exams'],
+  ['Read and play', [
+    ['/stories/', 'All stories'],
+    ['/daily/', 'Daily five'],
+    ['/password/', 'Password test'],
+    ['/news/', 'Tips for everyday work'],
+  ]],
+  ['Practice exams', [
+    ['/certifications/', 'All exams'],
     ['/exam-changes/', 'Exam changes'],
     ['/learning/', 'Courses'],
     ['/cheatsheets/', 'Cheatsheets'],
@@ -29,7 +35,6 @@ const FOOTER_LINKS = [
     ['/career-quiz/', 'Which exam first?'],
     ['/careers/', 'Careers'],
     ['/compare/', 'Compare exams'],
-    ['/news/', 'Stories'],
   ]],
   ['CertQuests', [
     ['/about/', 'About'],
@@ -97,26 +102,29 @@ function withHead(main) {
   return out.replace(/(<\/div><\/section>\n)\s*<div class="wrap(?: reading)?">\s*<\/div>\n?/, '$1');
 }
 
-/** A complete light page that loads only site.css. `main` is the inner HTML of <main>. */
-function page({ urlPath, title, description, index = true, main, ld = [], scripts = '', head = '', foot = footer() }) {
+/**
+ * A complete light page that loads only site.css. `main` is the inner HTML of <main>.
+ * `sea` gives the page its own shade of deep blue (stories: the colour behind the picture).
+ */
+function page({ urlPath, title, description, index = true, main, ld = [], scripts = '', head = '', foot = footer(), ogImage = '/src/assets/og/og-default.png?v=1', ogType = 'website', sea = '' }) {
   const body = withHead(main);
   const url = `https://certquests.com${urlPath}`;
   return `<!DOCTYPE html>
-<html lang="en" class="cq-light">
+<html lang="en" class="cq-light"${sea ? ` style="--sea:${sea}"` : ''}>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="${/class="(page-head|hero)"/.test(body) ? '#08263A' : '#FFFFFF'}" />
+  <meta name="theme-color" content="${sea || (/class="(page-head|hero)[" ]/.test(body) ? '#08263A' : '#FFFFFF')}" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
   <meta name="robots" content="${index ? 'index, follow, max-snippet:-1, max-image-preview:large' : 'noindex, follow'}" />
   <link rel="canonical" href="${url}" />
-  <meta property="og:type" content="website" />
+  <meta property="og:type" content="${ogType}" />
   <meta property="og:site_name" content="CertQuests" />
   <meta property="og:url" content="${url}" />
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
-  <meta property="og:image" content="https://certquests.com/src/assets/og/og-default.png?v=1" />
+  <meta property="og:image" content="https://certquests.com${ogImage}" />
   <meta name="twitter:card" content="summary_large_image" />
 ${ICONS}
 ${FONTS}

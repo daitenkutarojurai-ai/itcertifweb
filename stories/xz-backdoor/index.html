@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" class="cq-light" style="--sea:#093644">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#093644" />
+  <title>The XZ backdoor explained: found by a half-second delay | CertQuests</title>
+  <meta name="description" content="In March 2024 a login took half a second too long. That delay led Andres Freund to a backdoor hidden in XZ, a small tool used across Linux. Try both logins." />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+  <link rel="canonical" href="https://certquests.com/stories/xz-backdoor/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="CertQuests" />
+  <meta property="og:url" content="https://certquests.com/stories/xz-backdoor/" />
+  <meta property="og:title" content="The XZ backdoor explained: found by a half-second delay | CertQuests" />
+  <meta property="og:description" content="In March 2024 a login took half a second too long. That delay led Andres Freund to a backdoor hidden in XZ, a small tool used across Linux. Try both logins." />
+  <meta property="og:image" content="https://certquests.com/src/assets/og/stories/xz-backdoor.jpg?v=1" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.ico?v=4" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/src/assets/icons/favicon-32.png?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/src/assets/icons/favicon-192.png?v=4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/src/assets/icons/favicon-180.png?v=4" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap" />
+  <link rel="stylesheet" href="/src/styles/site.css?v=138" />
+  <link rel="stylesheet" href="/src/styles/stories.css?v=138" />
+  <link rel="alternate" type="application/rss+xml" title="CertQuests stories" href="/stories/feed.xml" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"How half a second exposed the XZ backdoor","description":"In March 2024 a login took half a second too long. That delay led Andres Freund to a backdoor hidden in XZ, a small tool used across Linux. Try both logins.","image":["https://certquests.com/src/assets/og/stories/xz-backdoor.jpg","https://certquests.com/src/assets/stories/xz-backdoor.webp"],"datePublished":"2026-12-29","dateModified":"2026-12-29","author":{"@type":"Organization","name":"CertQuests","url":"https://certquests.com/about/"},"publisher":{"@type":"Organization","name":"CertQuests","logo":{"@type":"ImageObject","url":"https://certquests.com/src/assets/icons/favicon-512.png"}},"mainEntityOfPage":"https://certquests.com/stories/xz-backdoor/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://certquests.com/"},{"@type":"ListItem","position":2,"name":"Stories","item":"https://certquests.com/stories/"},{"@type":"ListItem","position":3,"name":"How half a second exposed the XZ backdoor","item":"https://certquests.com/stories/xz-backdoor/"}]}</script>
+</head>
+<body>
+  <a href="#main-content" class="skip-to-main">Skip to main content</a>
+  <header class="web-header" id="cq-header">
+    <a href="/" class="web-header-logo">
+      <img src="/src/assets/icons/favicon-96.png?v=4" alt="" class="web-header-bolt" width="32" height="32">
+      <span>CertQuests</span>
+    </a>
+    <nav class="web-header-links" aria-label="Main navigation">
+      <a href="/stories/" aria-current="page">Stories</a>
+      <a href="/daily/">Daily five</a>
+      <a href="/password/">Password test</a>
+      <a href="/certifications/">Practice exams</a>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-head story-head">
+      <div class="story-art"><img src="/src/assets/stories/xz-backdoor.webp" alt="An old steel stopwatch lying on a dark blue surface" width="1344" height="1088" fetchpriority="high" /></div>
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/stories/">Stories</a></nav>
+        <h1>How half a second exposed the XZ backdoor</h1>
+        <p class="lede">In March 2024 a developer noticed that logging in to a test machine took half a second longer than it should. That delay led to a hidden way in to Linux servers.</p>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="demo on-paper" aria-labelledby="h-demo">
+        <div class="demo-say">
+          <h2 id="h-demo">Can you feel half a second?</h2>
+          <p>These two logins take exactly as long as the ones Andres Freund measured: one before the bad update, one after it.</p>
+        </div>
+        <div class="demo-stage" data-demo="xz"><p>Without the backdoor the login took 0.299 seconds. With it, 0.807 seconds.</p></div>
+      </section>
+
+      <div class="story-cols">
+      <article class="story">
+        <h2>What happened</h2>
+        <ol class="tl">
+          <li><strong>Weeks before</strong> <span>Andres Freund sees odd things on machines that run a test version of Debian. Logging in with SSH uses a lot of processor time, and a tool that checks memory reports errors.</span></li>
+          <li><strong>The timing</strong> <span>Freund measures a login that is refused. It takes 0.299 seconds with the old version of one library, and 0.807 seconds with the new one.</span></li>
+          <li><strong>The trail</strong> <span>The lost time leads to liblzma, a small compression library. It is part of a package called XZ.</span></li>
+          <li><strong>29 March 2024</strong> <span>Freund publishes the findings on a public security list: the XZ releases 5.6.0 and 5.6.1 contain a backdoor. Red Hat gives it a number, CVE-2024-3094, and tells people to stop using its Rawhide test version immediately.</span></li>
+        </ol>
+        <h2>How do you hide a backdoor in public code?</h2>
+        <p>XZ is open source, so anyone could read it. The harmful part was not in the code people read. It was packed inside files that looked like broken test data.</p>
+        <p>The script that unpacked it was only in the release archives, not in the public code history. It also checked where it was. It did its work only on 64-bit Linux, and only while a Debian or Red Hat style package was being built. On most other machines, nothing happened and nothing looked wrong.</p>
+        <h2>What it could have done</h2>
+        <p>On some systems the SSH login service loads liblzma without anybody asking for it. According to Red Hat, the backdoor could, in the right conditions, let somebody break the login check and get into the whole system from far away.</p>
+        <p>The changes were made from the account of a person who had been working on the project for some time. Freund wrote that this person was either directly involved or had been badly hacked, and that the second looked less likely.</p>
+        <h2>What to take from it</h2>
+        <ul>
+          <li>When something that was fast becomes slow, find out why. A small delay is information.</li>
+          <li>Compare the release archive of a project with its public code. They should match.</li>
+          <li>Find out which small libraries your login service loads. The list is often longer than you expect.</li>
+          <li>Put new versions on test machines first. That is where this one was caught.</li>
+        </ul>
+        <h2>Sources</h2>
+        <ul class="src-list">
+          <li><a href="https://www.openwall.com/lists/oss-security/2024/03/29/4" rel="noopener">Andres Freund's message to the oss-security list</a></li>
+          <li><a href="https://www.redhat.com/en/blog/urgent-security-alert-fedora-41-and-rawhide-users" rel="noopener">Red Hat's security alert</a></li>
+        </ul>
+        <p class="muted">Checked against these sources on <time datetime="2026-12-29">29 December 2026</time>.</p>
+      </article>
+      <aside class="story-side" aria-label="In short">
+        <dl class="story-facts">
+          <div><dt>Made public</dt><dd>29 March 2024</dd></div>
+          <div><dt>The small thing</dt><dd>0.5 seconds of extra login time</dd></div>
+          <div><dt>At risk</dt><dd>SSH, the way in to Linux servers</dd></div>
+          <div><dt>How it ended</dt><dd>Found while most Linux distributions had it only in test versions</dd></div>
+        </dl>
+        <p class="story-learn">Studying for an exam? Linux administration: <a href="/exams/rhcsa/">free RHCSA practice questions</a>.</p>
+      </aside>
+      </div>
+    </div>
+
+    <section class="wrap story-next" aria-labelledby="h-next">
+      <div class="sec-head"><h2 id="h-next">More small mistakes</h2><p class="more"><a href="/stories/">All stories</a></p></div>
+      <ul class="scs">
+        <li class="sc" data-kind="bug">
+          <a href="/stories/heartbleed/">
+            <img src="/src/assets/stories/heartbleed-640.webp" alt="" width="640" height="518" loading="lazy" decoding="async" />
+            <h3>A length nobody checked</h3>
+            <p>let strangers read the memory of secure servers.</p>
+          </a>
+        </li>
+        <li class="sc" data-kind="outage">
+          <a href="/news/left-pad-broke-the-internet/">
+            <img src="/src/assets/stories/left-pad-broke-the-internet-640.webp" alt="" width="640" height="518" loading="lazy" decoding="async" />
+            <h3>Eleven lines of code</h3>
+            <p>broke software builds around the world.</p>
+          </a>
+        </li>
+        <li class="sc" data-kind="hack">
+          <a href="/stories/sql-slammer/">
+            <img src="/src/assets/stories/sql-slammer-640.webp" alt="" width="640" height="518" loading="lazy" decoding="async" />
+            <h3>376 bytes</h3>
+            <p>flooded the internet in ten minutes.</p>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="web-footer" id="cq-footer">
+    <nav class="cq-footer-cols" aria-label="Footer">
+      <div class="cq-footer-col">
+        <p class="cq-footer-title">Read and play</p>
+        <ul>
+          <li><a href="/stories/">All stories</a></li>
+          <li><a href="/daily/">Daily five</a></li>
+          <li><a href="/password/">Password test</a></li>
+          <li><a href="/news/">Tips for everyday work</a></li>
+        </ul>
+      </div>
+      <div class="cq-footer-col">
+        <p class="cq-footer-title">Practice exams</p>
+        <ul>
+          <li><a href="/certifications/">All exams</a></li>
+          <li><a href="/exam-changes/">Exam changes</a></li>
+          <li><a href="/learning/">Courses</a></li>
+          <li><a href="/cheatsheets/">Cheatsheets</a></li>
+          <li><a href="/study-planner/">Study planner</a></li>
+        </ul>
+      </div>
+      <div class="cq-footer-col">
+        <p class="cq-footer-title">Choose</p>
+        <ul>
+          <li><a href="/career-quiz/">Which exam first?</a></li>
+          <li><a href="/careers/">Careers</a></li>
+          <li><a href="/compare/">Compare exams</a></li>
+        </ul>
+      </div>
+      <div class="cq-footer-col">
+        <p class="cq-footer-title">CertQuests</p>
+        <ul>
+          <li><a href="/about/">About</a></li>
+          <li><a href="/profile.html">My progress</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+          <li><a href="/privacy-policy.html">Privacy</a></li>
+          <li><a href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener" data-hide-in-app>Android app</a></li>
+        </ul>
+      </div>
+    </nav>
+    <p class="cq-footer-note">CertQuests is independent. It is not affiliated with or endorsed by the exam vendors. Exam names and codes belong to their owners.</p>
+  </footer>
+
+  <script src="/src/story-demos.js?v=138" defer></script>
+  <script src="/src/cq-core.js?v=138" defer></script>
+  <script type="module" src="/src/auth.js?v=138"></script>
+  <script src="/src/auth-ui.js?v=138" defer></script>
+  <script src="/src/sync.js?v=138" defer></script>
+</body>
+</html>

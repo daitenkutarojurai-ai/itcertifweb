@@ -1,29 +1,18 @@
 /**
- * scripts/lib/home-page.js — the homepage, built by gen-exam-pages.js from the same data as the
- * exam pages. Text lives here; index.html is never edited by hand.
+ * scripts/lib/home-page.js — the homepage, built by gen-exam-pages.js. The stories come first
+ * (data/stories.json), the practice exams are one quiet section near the end. Text lives here;
+ * index.html is never edited by hand.
  * The two marked blocks (cq-videos, cq-social) belong to gen-video-sections.js: they are read
  * from the current index.html and put back unchanged.
  */
 const { VERSION, page, footer, esc } = require('./chrome.js');
+const S = require('./story-pages.js');
 
-// Rows of the version rail: [slug, short name]. A slug that is not in the data is skipped.
-const RAIL = [
-  ['aws-soa-c02', 'AWS SysOps SOA-C02'], ['az-500', 'Azure Security AZ-500'], ['ccna', 'CCNA 200-301'],
-  ['fortinet-nse4', 'Fortinet NSE 4'], ['security-plus', 'Security+ SY0-701'], ['aws-saa', 'AWS Architect SAA-C03'],
-  ['az-104', 'Azure Admin AZ-104'],
-];
+// The stories on the homepage, in this order. The first one is shown large; six fill the grid.
+const SHOW = ['crowdstrike-outage', 'bangladesh-bank-heist', 'ariane-5', 'iloveyou', 'left-pad-broke-the-internet', 'wannacry'];
+const LINE = ['iloveyou', 'heartbleed', 'left-pad-broke-the-internet', 'mirai', 'facebook-bgp-outage-2021'];
 // Links under the search field.
 const PICKS = [['ccna', 'CCNA'], ['security-plus', 'Security+'], ['aws-saa', 'AWS Solutions Architect'], ['az-104', 'AZ-104'], ['cka', 'CKA']];
-const SAMPLE = 'ccna';
-// The ways to practise: [address, name, text, drawing].
-const WAYS = [
-  ['/certifications/', 'Quick quiz', 'Five questions, each explained as you go.',
-    '<rect x="4" y="8" width="36" height="28" rx="6"/><path d="m13 22 6 6 12-12"/>'],
-  ['/certifications/', 'Full practice exam', 'Against the clock, with your score at the end.',
-    '<circle cx="22" cy="25" r="15"/><path d="M22 16v9l6 4M17 4h10M22 4v6"/>'],
-  ['/path.html', 'Step by step', 'Learn a topic, then test yourself on it.',
-    '<circle cx="8" cy="36" r="4"/><circle cx="36" cy="22" r="4"/><circle cx="8" cy="8" r="4"/><path d="M12 36h16a7 7 0 0 0 7-7v-3M32 22H15a7 7 0 0 1-7-7v-3"/>'],
-];
 
 const marked = (html, name) => {
   const a = `<!-- ${name}:start -->`, b = `<!-- ${name}:end -->`;
@@ -39,95 +28,93 @@ function counts(index) {
 
 /** `g` holds the helpers of gen-exam-pages.js, `current` the index.html that is on disk. */
 function homePage(m, g, index, current) {
-  const { renderRail, questionBlock, codes, num, title, practiceUrl } = g;
+  const { codes, num, title } = g;
   const n = counts(index);
-  const recs = RAIL.map(([slug]) => m.bySlug.get(slug)).filter(Boolean);
-  const bySlug = new Map(m.exams.map((e) => [e.slug, e]));
-  const good = m.exams.filter((e) => e.indexable);
-  const sample = bySlug.get(SAMPLE);
-  const q = sample && g.printable(sample.rec, sample.pack.bank)[0];
-  const vendors = m.vendors.map((v) => [v, v.packs.filter((p) => p.exam && p.exam.indexable)]).filter((x) => x[1].length);
-  const picks = PICKS.filter(([s]) => bySlug.has(s)).map(([s, name]) => `<a href="/exams/${s}/">${name}</a>`).join('\n        ');
+  const data = S.load();
+  const by = new Map(data.stories.map((s) => [s.slug, s]));
+  const story = (slug) => { if (!by.has(slug)) throw new Error(`home-page.js: no story ${slug}`); return by.get(slug); };
+  const slugs = new Set(m.exams.map((e) => e.slug));
+  const picks = PICKS.filter(([s]) => slugs.has(s)).map(([s, name]) => `<a href="/exams/${s}/">${name}</a>`).join('\n        ');
+  const exams = m.vendors.flatMap((v) => v.packs.filter((p) => p.exam && p.exam.indexable));
 
-  const main = `    <section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="wrap hero-cols">
+  const main = `    <section class="hero hero-try"><div class="hero-art" aria-hidden="true"></div><div class="wrap hero-cols">
       <div>
-      <h1>Practice for the exam you can book today.</h1>
-      <p class="lede">Free questions with every answer explained. No signup.</p>
-      <form class="field home-search" id="home-search" role="search" action="/certifications/" method="get">
-        <label for="home-q">Exam name or code</label>
-        <div class="home-search-row">
-          <input id="home-q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="For example SY0-701" />
-          <button class="btn" type="submit">Find</button>
-        </div>
-        <div class="home-results on-paper" id="home-results" hidden></div>
-        <p class="sr-only" id="home-say" role="status"></p>
-      </form>
-      <p class="home-picks">
-        ${picks}
-      </p>
-      <p class="home-resume" id="home-resume" hidden></p>
+        <h1>Small mistakes that broke the internet.</h1>
+        <p class="lede">The true stories behind famous hacks, outages and bugs. Every one comes with the mistake, so you can make it yourself.</p>
+        <p class="actions"><a class="btn btn-2" href="/stories/">All ${data.stories.length} stories</a><a class="btn btn-2" href="/daily/">Play the daily five</a></p>
       </div>
-${q ? `      <div class="hero-side">
-      <div class="on-paper">
-${questionBlock(q, 1, { heading: 'CCNA practice question', tag: 'h2' })}
+      <div class="hero-side on-paper">
+        <h2>One of these two logins hides a real backdoor.</h2>
+        <p>Press both. Can you feel which one?</p>
+        <div class="demo-stage" data-demo="xz" data-more="/stories/xz-backdoor/"><p>${esc(story('xz-backdoor').demo.off)} <a href="/stories/xz-backdoor/">Read how that half second was noticed</a>.</p></div>
       </div>
-      <p><a href="${practiceUrl(sample.pack.id, 'quick')}">Start a quick CCNA quiz</a></p>
-      </div>
-` : ''}    </div></section>
+    </div></section>
 
-    <section class="home-rail home-sec" aria-labelledby="h-rail"><div class="wrap">
+    <section class="home-sec" aria-labelledby="h-stories"><div class="wrap">
       <div class="sec-head">
-        <div>
-          <h2 id="h-rail">Which version is live?</h2>
-          <p>Check your exam code before you start studying.</p>
-        </div>
-        <p class="more"><a href="/exam-changes/">See all exam changes</a></p>
+        <h2 id="h-stories">It started with something tiny</h2>
+        <p class="more"><a href="/stories/">All stories</a></p>
       </div>
-${renderRail(recs, m, { names: new Map(RAIL), linkRetired: true })}
-    </div></section>
-
-    <section class="home-sec" aria-labelledby="h-ways"><div class="wrap">
-      <div class="sec-head"><h2 id="h-ways">Three ways to practise</h2></div>
-      <div class="ways">
-${WAYS.map(([href, h, p, art], i) => `        <a class="way way-${i + 1}" href="${href}">
-          <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art}</svg>
-          <h3>${h}</h3>
-          <p>${p}</p>
-        </a>`).join('\n')}
-      </div>
-    </div></section>
-
-    <section class="home-sec" aria-labelledby="h-exams"><div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2 id="h-exams">Exams by vendor</h2>
-          <p><strong id="n-questions">${num(n.questions)}</strong> practice questions for <strong id="n-exams">${num(n.exams)}</strong> exams you can still book. The number is the size of each set.</p>
-        </div>
-        <p class="more"><a href="/certifications/">All exams</a></p>
-      </div>
-      <div class="home-vendors">
-${vendors.map(([v, ps]) => `        <div class="vendor">
-          <h3><a href="/certifications/${v.id}.html">${esc(v.name)}</a></h3>
-          <ul>
-${ps.map((p) => `            <li data-pack="${esc(p.id)}"><a href="${p.exam.url}">${codes(title(p.rec))}</a> <span>${num(p.count)}</span></li>`).join('\n')}
-          </ul>
-        </div>`).join('\n')}
-      </div>
-    </div></section>
-
-    <section class="band home-sec" aria-labelledby="h-how"><div class="wrap home-how">
-      <div>
-        <h2 id="h-how">How the questions are made</h2>
-        <p><a href="/about/">More about CertQuests</a></p>
-      </div>
-      <ul>
-        <li>Our question banks are made by a certified IT professional.</li>
-        <li>On exam pages, each question links to its official source, with the date of the check.</li>
-        <li>Is an answer wrong? Use the report link under it.</li>
+      <ul class="scs scs-home">
+        ${SHOW.map((s, i) => S.card(story(s), { big: i === 0, cls: i === 0 ? 'sc-big' : '' })).join('\n        ')}
       </ul>
     </div></section>
 
+    <section class="home-sec" aria-labelledby="h-play"><div class="wrap">
+      <h2 class="sr-only" id="h-play">Two minutes to spare?</h2>
+      <div class="play">
+        <a class="play-d" href="/daily/">
+          <span class="play-line" aria-hidden="true">${LINE.map((s) => S.img(story(s))).join('')}</span>
+          <h3>Daily five</h3>
+          <p>Which came first, the love letter or the Mars probe? Put five events in order. Everybody gets the same five, and a new set tomorrow.</p>
+          <span class="btn">Play today’s game</span>
+        </a>
+        <a class="play-p" href="/password/">
+          <table aria-label="How long three passwords last">
+            <tbody>
+${S.exampleRows(['P@ssw0rd!', 'kV7#pq2Z', 'lamp river cactus monday violin']).map((r) => `              <tr><th scope="row">${esc(r.p)}</th><td>${r.bad}</td></tr>`).join('\n')}
+            </tbody>
+          </table>
+          <h3>How long would your password last?</h3>
+          <p>Against one graphics card. The test runs in your browser and sends nothing.</p>
+          <span class="btn">Test a password</span>
+        </a>
+      </div>
+    </div></section>
+
     ${marked(current, 'cq-videos')}
+
+    <section class="home-sec" aria-labelledby="h-true"><div class="wrap home-how">
+      <h2 id="h-true">True, and you can check it</h2>
+      <ul>
+        <li>We read the reports written by the companies, investigators and researchers who were there, not other articles about them.</li>
+        <li>Every story links to those reports and gives the date we last checked them.</li>
+        <li>When something is not proven, the story says so.</li>
+      </ul>
+    </div></section>
+
+    <section class="band home-sec home-exams" aria-labelledby="h-exams"><div class="wrap">
+      <div>
+        <h2 id="h-exams">Studying for an IT exam?</h2>
+        <p>CertQuests also has <strong id="n-questions">${num(n.questions)}</strong> free practice questions for <strong id="n-exams">${num(n.exams)}</strong> exams you can still book. Every answer is explained, and you do not need an account.</p>
+        <form class="field home-search" id="home-search" role="search" action="/certifications/" method="get">
+          <label for="home-q">Exam name or code</label>
+          <div class="home-search-row">
+            <input id="home-q" name="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="For example SY0-701" />
+            <button class="btn" type="submit">Find</button>
+          </div>
+          <div class="home-results on-paper" id="home-results" hidden></div>
+          <p class="sr-only" id="home-say" role="status"></p>
+        </form>
+        <p class="home-picks">
+        ${picks}
+        </p>
+        <p class="home-resume" id="home-resume" hidden></p>
+      </div>
+      <ul class="exam-names">
+${exams.map((p) => `        <li data-pack="${esc(p.id)}"><a href="${p.exam.url}">${codes(title(p.rec))}</a> <span>${num(p.count)}</span></li>`).join('\n')}
+      </ul>
+    </div></section>
 `;
 
   const extra = `    <div class="cq-footer-top">
@@ -150,16 +137,17 @@ ${ps.map((p) => `            <li data-pack="${esc(p.id)}"><a href="${p.exam.url}
 
   return page({
     urlPath: '/',
-    title: 'Free IT certification practice questions | CertQuests',
-    description: `Free practice questions for ${n.exams} IT exams you can still book, from CCNA and Security+ to AWS, Azure and Kubernetes. Every answer explained, no signup.`,
+    title: 'CertQuests: famous hacks, outages and bugs you can try yourself',
+    description: `How half a second exposed a backdoor and one typo stopped a bank robbery: ${data.stories.length} true stories of hacks, outages and bugs, each with a demo you can play. Free.`,
     main,
     foot: footer({ extra }),
-    head: '  <meta name="referrer" content="strict-origin-when-cross-origin" />\n',
+    head: `${S.CSS}${S.FEED}  <meta name="referrer" content="strict-origin-when-cross-origin" />\n`,
+    ogImage: '/src/assets/og/stories/home.jpg?v=1',
     ld: [
       { '@context': 'https://schema.org', '@type': 'WebSite', name: 'CertQuests', url: 'https://certquests.com/' },
       { '@context': 'https://schema.org', '@type': 'Organization', name: 'CertQuests', url: 'https://certquests.com/', logo: 'https://certquests.com/src/assets/icons/favicon-512.png' },
     ],
-    scripts: `  <script src="/src/exam.js?v=${VERSION}" defer></script>\n  <script src="/src/home.js?v=${VERSION}" defer></script>\n`,
+    scripts: `  <script src="/src/story-demos.js?v=${VERSION}" defer></script>\n  <script src="/src/home.js?v=${VERSION}" defer></script>\n`,
   });
 }
 

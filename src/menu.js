@@ -53,14 +53,15 @@
         '<button type="button" class="mobile-menu-auth" id="cq-mobile-auth" hidden>' +
           '<span class="mobile-menu-auth-label">Sign in</span>' +
         '</button>' +
-        '<a href="/certifications/">Exams</a>' +
+        '<a href="/stories/">Stories</a>' +
+        '<a href="/daily/">Daily five</a>' +
+        '<a href="/password/">Password test</a>' +
+        '<div class="mobile-menu-divider"></div>' +
+        '<a href="/certifications/">Practice exams</a>' +
         '<a href="/exam-changes/">Exam changes</a>' +
         '<a href="/learning/">Courses</a>' +
-        '<a href="/careers/">Careers</a>' +
-        '<div class="mobile-menu-divider"></div>' +
-        '<a href="/news/">Stories</a>' +
         '<a href="/cheatsheets/">Cheatsheets</a>' +
-        '<a href="/study-planner/">Study planner</a>' +
+        '<a href="/careers/">Careers</a>' +
         '<a href="/profile.html">My progress</a>' +
         '<a href="/contact.html">Contact</a>' +
         '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">Android app</a>' +

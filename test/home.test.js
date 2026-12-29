@@ -14,12 +14,17 @@ const index = JSON.parse(read('data/index.json'));
 const packs = index.brands.flatMap((b) => b.packs || []);
 const text = (h) => h.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').trim();
 
-test('home: under 45 KB, six sections, at most 450 words outside the sample question', () => {
+test('home: under 45 KB, six sections, at most 450 words outside the exam list', () => {
   assert.ok(Buffer.byteLength(html) < 45 * 1024);
   assert.equal((main.match(/^ {2,4}<section /gm) || []).length, 6);
-  const words = text(main.replace(/<article class="q"[\s\S]*?<\/article>/, '')).split(/\s+/).length;
+  const words = text(main.replace(/<ul class="exam-names">[\s\S]*?<\/ul>/, '')).split(/\s+/).length;
   assert.ok(words <= 450, `${words} words`);
   assert.doesNotMatch(html, /<canvas|<style/);
+});
+
+test('home: stories come before the exams', () => {
+  const at = (x) => { const i = main.indexOf(x); assert.ok(i > 0, x); return i; };
+  assert.ok(at('data-demo="xz"') < at('id="h-stories"') && at('id="h-stories"') < at('id="h-exams"'));
 });
 
 test('home: every number comes from data/index.json', () => {
@@ -40,8 +45,7 @@ test('home: question_count is the real size of every question file', () => {
   }
 });
 
-test('home: the sample question and all links work in the HTML itself', () => {
-  assert.equal(S.completeQuestions(html), 1);
+test('home: all links work in the HTML itself', () => {
   for (const m of html.matchAll(/<a\b[^>]*href="(\/[^"#]*)/g)) assert.ok(S.fileFor(ROOT, m[1].split('?')[0]), `${m[1]} has no file`);
   assert.match(html, /<!-- cq-videos:start -->[\s\S]*<!-- cq-videos:end -->/);
   assert.match(html, /<!-- cq-social:start -->[\s\S]*<!-- cq-social:end -->/);

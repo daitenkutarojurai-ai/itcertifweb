@@ -10,7 +10,7 @@
  * Bump CACHE_VERSION to invalidate clients on next visit.
  */
 
-const CACHE_VERSION = 'v151-2026-12-27-redesign-v137';
+const CACHE_VERSION = 'v152-2026-12-29-stories-v138';
 const RUNTIME_CACHE = `cq-runtime-${CACHE_VERSION}`;
 const PRECACHE      = `cq-precache-${CACHE_VERSION}`;
 
@@ -18,23 +18,30 @@ const PRECACHE      = `cq-precache-${CACHE_VERSION}`;
 // (test/exam-pages.test.js checks it); one failed file does not block the others.
 const PRECACHE_URLS = [
   '/',
+  '/stories/',
+  '/daily/',
+  '/password/',
   '/certifications/',
   '/exam-changes/',
   '/path.html',
   '/profile.html',
-  '/src/styles/site.css?v=137',
-  '/src/styles/main.css?v=137',
-  '/src/styles/desktop.css?v=137',
-  '/src/styles/path.css?v=137',
-  '/src/styles/profile.css?v=137',
-  '/src/cq-core.js?v=137',
-  '/src/exam.js?v=137',
-  '/src/path-progress.js?v=137',
-  '/src/path.js?v=137',
-  '/src/profile.js?v=137',
-  '/src/auth.js?v=137',
-  '/src/auth-ui.js?v=137',
-  '/src/sync.js?v=137',
+  '/src/styles/site.css?v=138',
+  '/src/styles/stories.css?v=138',
+  '/src/styles/main.css?v=138',
+  '/src/styles/desktop.css?v=138',
+  '/src/styles/path.css?v=138',
+  '/src/styles/profile.css?v=138',
+  '/src/cq-core.js?v=138',
+  '/src/story-demos.js?v=138',
+  '/src/daily-five.js?v=138',
+  '/src/password-score.js?v=138',
+  '/src/exam.js?v=138',
+  '/src/path-progress.js?v=138',
+  '/src/path.js?v=138',
+  '/src/profile.js?v=138',
+  '/src/auth.js?v=138',
+  '/src/auth-ui.js?v=138',
+  '/src/sync.js?v=138',
   '/data/cosmetics.json',
   '/src/assets/icons/favicon-96.png?v=4',
   '/src/assets/icons/favicon-32.png?v=4',
