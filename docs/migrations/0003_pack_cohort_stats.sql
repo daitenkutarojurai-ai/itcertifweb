@@ -1,3 +1,6 @@
+-- NOT APPLIED, DO NOT APPLY (2026-12-29): public.stats does not exist in the
+-- live project, so this function cannot be created. The site no longer calls it.
+--
 -- Phase 7 prep / UX-13 — Per-pack cohort accuracy stats
 --
 -- Apply via Supabase Studio SQL editor or `supabase db push`.
