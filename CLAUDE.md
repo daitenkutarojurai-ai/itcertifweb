@@ -25,7 +25,8 @@ Reason: almost nobody found the exam pages, while the outage and hack videos did
   The dominoes at the top are a Blender scene: `scripts/blender/hero-dominoes.py` (the fall is calculated
   there), then `scripts/blender/hero-files.sh`. Files in `src/assets/hero/`, player in `src/home.js`; `HIT` there
   is the second the giant lands (`LANDS` / 30). The film plays only when a visitor pushes the small one.
-- **Pictures:** the objects are AI pictures and the dominoes are 3D; `/about/` says so. Keep that true.
+- **Pictures:** the objects are AI pictures and the dominoes are 3D; `/about/` says so and a test checks it.
+  The About text is in `scripts/lib/tool-pages.js`: a change in `about/index.html` itself is lost at the next `gen-exams`.
 
 - **Data first.** `data/exams.json` holds the status, dates, facts, sources and static
   question ids of each exam. `node scripts/gen-exam-pages.js` (`npm run gen-exams`) writes

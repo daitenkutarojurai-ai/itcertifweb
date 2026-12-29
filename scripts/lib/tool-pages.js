@@ -180,7 +180,11 @@ ${es.map((e) => `          <div id="${e.id}" data-find="${esc(`${e.cmd} ${e.desc
 function aboutPage(m, g) {
   const main = `    <div class="wrap reading">
       <h1>About CertQuests</h1>
-      <p class="lede">Free practice questions and courses for IT certification exams. You do not need an account.</p>
+      <p class="lede">True stories of hacks, outages and bugs that you can try yourself, and free practice questions for IT certification exams. You do not need an account.</p>
+      <h2>The stories</h2>
+      <p>Each story is built on the reports of the companies, investigators and researchers who were there. It links to them and gives the date we last checked them. When something is not proven, the story says so.</p>
+      <p>The demos are simplified so that you can play them in a minute. Names and numbers that we invented for a demo are marked as invented.</p>
+      <p>The pictures of objects on the stories were made with an AI image model. They are illustrations, not photos of what happened. The dominoes on the homepage are a 3D scene.</p>
       <h2>The questions</h2>
       <p>Our question banks are made by a certified IT professional. We use AI tools to help correct and update some questions.</p>
       <p>On exam pages, each question links to the official documentation it was checked against. The date of the check is next to the link.</p>
@@ -190,7 +194,7 @@ function aboutPage(m, g) {
       <p>An exam page says if you can still book the exam, when it ends and what replaces it. Each fact links to where we found it. A fact we could not confirm says so.</p>
       <p>We last checked on ${g.time(m.today)}. Vendors can change an exam at any time, so look at their page before you book. <a href="/exam-changes/">See which exams we checked</a>.</p>
       <h2>Found a mistake?</h2>
-      <p>Each question on an exam page has a link to report an error. You can also <a href="/contact.html">write to us</a>. Name the exam and the question, and add a link to the documentation if you have one.</p>
+      <p>Each question on an exam page has a link to report an error. You can also <a href="/contact.html">write to us</a>. Name the exam and the question, and add a link to the documentation if you have one. For a story, tell us which one and where you read otherwise.</p>
       <h2>Independence</h2>
       <p>CertQuests is not connected to the vendors whose exams it covers. Exam names and codes belong to their owners.</p>
       <h2>Accounts and data</h2>
@@ -198,8 +202,8 @@ function aboutPage(m, g) {
     </div>`;
   return page({
     urlPath: '/about/',
-    title: 'About CertQuests: questions, sources and corrections',
-    description: 'How CertQuests checks exam status and practice questions, where the sources are, and how to report a mistake.',
+    title: 'About CertQuests: stories, questions and sources',
+    description: 'Where the stories and practice questions on CertQuests come from, which pictures are made with AI, and how to report a mistake.',
     main,
     ld: [g.breadcrumb([['Home', '/'], ['About', '/about/']])],
   });
