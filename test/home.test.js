@@ -70,3 +70,9 @@ test('home, about and courses make no unsupported claim', () => {
     for (const b of BANNED) assert.ok(!t.includes(b), `${f}: "${b}"`);
   }
 });
+
+test('about: says that the object pictures are made with AI and the dominoes are a 3D scene', () => {
+  const about = text(read('about/index.html').match(/<main[\s\S]*<\/main>/)[0]);
+  assert.match(about, /made with an AI image model/);
+  assert.match(about, /dominoes on the homepage are a 3D scene/);
+});
