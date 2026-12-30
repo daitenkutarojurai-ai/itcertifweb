@@ -150,7 +150,7 @@ ${[examUrl && `<a href="${examUrl}">${G.codes(name)} practice questions with sou
     status, modules: modules.length, lessons, count, rec,
     html: C.page({
       urlPath: url,
-      title: `${name} course, free | CertQuests`,
+      title: `${name} course, free | Zero Day Stories`,
       description: `Free ${name} course: ${modules.length} modules and ${lessons} lessons${count ? `, with ${count} practice questions and explained answers` : ''}. No signup.`,
       index: c.index !== false && status !== 'retired',
       main,
@@ -175,7 +175,7 @@ ${rows.map(row).join('\n')}
   const old = list.filter((x) => !cur.includes(x)).sort(by);
   return C.page({
     urlPath: '/learning/',
-    title: 'Free IT certification courses | CertQuests',
+    title: 'Free IT certification courses | Zero Day Stories',
     description: `${cur.length} free courses for IT exams you can still book, from CCNA and Security+ to AWS, Azure and Kubernetes. Lessons, examples and practice questions, no signup.`,
     main: `    <div class="wrap">
       <h1>Free courses</h1>

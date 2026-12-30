@@ -12,7 +12,7 @@ const path = require('path');
 const { isStub, isNoindex, htmlFiles } = require('./lib/strict-audit.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const SITE = 'https://certquests.com';
+const SITE = 'https://zerodaystories.com';
 
 function urls(root = ROOT) {
   const exams = new Set((fs.readFileSync(path.join(root, 'sitemap-exams.xml'), 'utf8').match(/<loc>[^<]+/g) || []).map((x) => x.slice(5)));

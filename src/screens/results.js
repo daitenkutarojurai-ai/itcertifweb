@@ -576,7 +576,7 @@ function animateScore(targetPct) {
 }
 
 function spawnConfetti() {
-  const colors = ['#2F87A5','#10b981','#f59e0b','#f43f5e','#C77BA0','#06b6d4','#fff'];
+  const colors = ['#5B6475','#10b981','#f59e0b','#f43f5e','#C77BA0','#06b6d4','#fff'];
   for (let i = 0; i < 60; i++) {
     setTimeout(() => {
       const el = document.createElement('div');

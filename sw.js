@@ -1,5 +1,5 @@
 /**
- * sw.js — service worker for certquests.com
+ * sw.js — service worker for zerodaystories.com
  *
  * Strategy:
  *   - HTML pages: network-first (fall back to cache when offline)
@@ -10,7 +10,7 @@
  * Bump CACHE_VERSION to invalidate clients on next visit.
  */
 
-const CACHE_VERSION = 'v153-2026-12-29-dominoes-v139';
+const CACHE_VERSION = 'v154-2026-12-30-zero-day-v140';
 const RUNTIME_CACHE = `cq-runtime-${CACHE_VERSION}`;
 const PRECACHE      = `cq-precache-${CACHE_VERSION}`;
 
@@ -25,27 +25,27 @@ const PRECACHE_URLS = [
   '/exam-changes/',
   '/path.html',
   '/profile.html',
-  '/src/styles/site.css?v=139',
-  '/src/styles/stories.css?v=139',
-  '/src/styles/main.css?v=139',
-  '/src/styles/desktop.css?v=139',
-  '/src/styles/path.css?v=139',
-  '/src/styles/profile.css?v=139',
-  '/src/cq-core.js?v=139',
-  '/src/story-demos.js?v=139',
-  '/src/daily-five.js?v=139',
-  '/src/password-score.js?v=139',
-  '/src/exam.js?v=139',
-  '/src/path-progress.js?v=139',
-  '/src/path.js?v=139',
-  '/src/profile.js?v=139',
-  '/src/auth.js?v=139',
-  '/src/auth-ui.js?v=139',
-  '/src/sync.js?v=139',
+  '/src/styles/site.css?v=140',
+  '/src/styles/stories.css?v=140',
+  '/src/styles/main.css?v=140',
+  '/src/styles/desktop.css?v=140',
+  '/src/styles/path.css?v=140',
+  '/src/styles/profile.css?v=140',
+  '/src/cq-core.js?v=140',
+  '/src/story-demos.js?v=140',
+  '/src/daily-five.js?v=140',
+  '/src/password-score.js?v=140',
+  '/src/exam.js?v=140',
+  '/src/path-progress.js?v=140',
+  '/src/path.js?v=140',
+  '/src/profile.js?v=140',
+  '/src/auth.js?v=140',
+  '/src/auth-ui.js?v=140',
+  '/src/sync.js?v=140',
   '/data/cosmetics.json',
-  '/src/assets/icons/favicon-96.png?v=4',
-  '/src/assets/icons/favicon-32.png?v=4',
-  '/src/assets/icons/favicon-192.png?v=4',
+  '/src/assets/icons/favicon-96.png?v=5',
+  '/src/assets/icons/favicon-32.png?v=5',
+  '/src/assets/icons/favicon-192.png?v=5',
   '/manifest.json',
 ];
 

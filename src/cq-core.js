@@ -1,4 +1,4 @@
-/* CertQuests core bundle — generated 2026-12-29T17:43:24.322Z
+/* Zero Day Stories core bundle — generated 2026-12-30T18:05:34.541Z
  *
  * This file is concatenated by scripts/build-core.js. Do not edit by hand;
  * edit the source modules in src/*.js and re-run `npm run build-core`.
@@ -1375,7 +1375,7 @@ if (typeof module !== 'undefined' && module.exports) {
  * src/rpgclass.js — Phase 8.2: Career RPG class system
  *
  * A light identity/theming layer over the EXISTING gamification (level / XP
- * / path). You pick a class; its TITLE levels up with your CertQuests level
+ * / path). You pick a class; its TITLE levels up with your Zero Day Stories level
  * (5 RPG tiers). The class complements — not duplicates — the roadmap: when
  * a roadmap domain exists, the class auto-suggests to match it. Pure store +
  * title math; surfaced on /profile.html. No new cloud state (local-first,
@@ -2131,13 +2131,10 @@ if (typeof module !== 'undefined' && module.exports) {
         '<a href="/daily/">Daily five</a>' +
         '<a href="/password/">Password test</a>' +
         '<div class="mobile-menu-divider"></div>' +
-        '<a href="/certifications/">Practice exams</a>' +
-        '<a href="/exam-changes/">Exam changes</a>' +
-        '<a href="/learning/">Courses</a>' +
-        '<a href="/cheatsheets/">Cheatsheets</a>' +
-        '<a href="/careers/">Careers</a>' +
-        '<a href="/profile.html">My progress</a>' +
+        '<a href="/about/">About</a>' +
         '<a href="/contact.html">Contact</a>' +
+        '<a href="/certifications/">Exam archive</a>' +
+        '<a href="/profile.html">My progress</a>' +
         '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">Android app</a>' +
       '</nav>';
     document.body.appendChild(menu);
