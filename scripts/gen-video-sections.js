@@ -29,7 +29,7 @@ const PAGES = {
   'aws-cloud-practitioner': { heading: 'AWS on video', sub: 'The podcast series, AWS vs Azure and the stories behind AWS.', maxLongs: 4 },
   'az-900-fundamentals': { heading: 'Azure on video', sub: 'One AZ-900 question and the AWS vs Azure explainer.' },
   'ccna-fundamentals': { heading: 'Networking on video', sub: 'DNS, VLANs and the outage that took Meta offline.' },
-  'comptia-security-plus': { heading: 'Security on video', sub: 'WannaCry, ILOVEYOU, RSA and password cracking.', maxLongs: 4 },
+  'comptia-security-plus': { heading: 'Security on video', sub: 'WannaCry, ILOVEYOU and password cracking.', maxLongs: 4 },
   'comptia-pentest-plus': { heading: 'Pentesting on video', sub: 'Tools and attacks in short videos.' },
   'kubernetes-cka': { heading: 'Kubernetes on video', sub: 'Terraform meets Kubernetes, and the KCNA podcast series.' },
   'kubernetes-ckad': { heading: 'Kubernetes on video', sub: 'The KCNA podcast series, episode by episode.' },
