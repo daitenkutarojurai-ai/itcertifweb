@@ -21,10 +21,12 @@ Reason: almost nobody found the exam pages, while the outage and hack videos did
   its feed, `/daily/` and `/password/`. Never edit those pages by hand; a test compares them.
   A new story needs: a sourced report for every fact, `small` + `big` that read as one sentence, a
   still-life picture (one object, charcoal background, FLUX.2) in `src/assets/stories/` as `<slug>.webp` 1344 x 1088
-  and `<slug>-640.webp`, its edge colour in `sea`, a demo in `src/story-demos.js`, and
+  and `<slug>-640.webp`, its edge colour in `sea`, a demo in `src/story-demos.js` or `src/story-demos-2.js`
+  (the second file is loaded only on the pages that use it), and
   `node scripts/og-stories.js` for the sharing picture. Invented names or numbers in a demo are said to be invented.
 - **Daily five:** `src/daily-five.js` picks from every story date plus `extra` in `data/stories.json`.
-  Adding an event changes the games to come, so add several at once.
+  Adding an event changes the games to come, so add several at once. A story whose `when` is only a year stays out of the game.
+- **Kinds:** hack, outage, bug and idea (shown as "Breakthroughs", for a good idea and not a mistake).
 - **Password test:** `src/password-score.js`, no dependency, nothing leaves the browser.
 - **Homepage:** `scripts/lib/home-page.js`, written by `npm run gen-exams`. Stories only since 30 December 2026.
   The dominoes at the top are a Blender scene: `scripts/blender/hero-dominoes.py` (the fall is calculated

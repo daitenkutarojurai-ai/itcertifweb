@@ -134,9 +134,12 @@ ${s.learn ? `        <p class="story-learn">Studying for an exam? ${esc(s.learn[
       },
       crumbs([['Home', '/'], ['Stories', '/stories/'], [s.title, url]]),
     ],
-    scripts: `  <script src="/src/story-demos.js?v=${VERSION}" defer></script>\n${s.video ? `  <script src="/src/cq-videos.js?v=${VERSION}" defer></script>\n` : ''}`,
+    scripts: `  <script src="/src/story-demos.js?v=${VERSION}" defer></script>\n${SECOND.has(s.demo.id) ? `  <script src="/src/story-demos-2.js?v=${VERSION}" defer></script>\n` : ''}${s.video ? `  <script src="/src/cq-videos.js?v=${VERSION}" defer></script>\n` : ''}`,
   });
 }
+
+/** The demos that live in the second file; a page loads it only when it needs one of them. */
+const SECOND = new Set([...fs.readFileSync(path.join(ROOT, 'src/story-demos-2.js'), 'utf8').matchAll(/^  D\.(\w+) = /gm)].map((m) => m[1]));
 
 function hubPage(data) {
   const list = data.stories;
@@ -169,8 +172,8 @@ ${Object.entries(data.kinds).map(([k, name]) => `        <button type="button" a
   });
 }
 
-/** The events of the daily game: every story, plus the extra ones that have a source but no story. */
-const events = (data) => data.stories.map((s) => ({ n: s.name, d: s.date, u: urlOf(s), i: s.slug, m: s.when ? 1 : 0 }))
+/** The events of the daily game: every story with at least a month, plus the extra ones that have a source but no story. */
+const events = (data) => data.stories.filter((s) => (s.when || s.date).length > 4).map((s) => ({ n: s.name, d: s.date, u: urlOf(s), i: s.slug, m: s.when ? 1 : 0 }))
   .concat(data.extra.map((e) => ({ n: e.name, d: e.date, u: e.url })));
 
 function dailyPage(data) {
