@@ -3,8 +3,8 @@
  * scripts/clamp-meta.js — tighten over-length <title> and meta description
  * across every static HTML page so SERP snippets aren't truncated mid-phrase.
  *
- * - Titles  > TITLE_MAX: keep a trailing brand segment ("… | CertQuests",
- *   "… · CertQuests", "… — CertQuests") and clamp the head at a WORD boundary
+ * - Titles  > TITLE_MAX: keep a trailing brand segment ("… | Zero Day Stories",
+ *   "… · Zero Day Stories", "… — Zero Day Stories") and clamp the head at a WORD boundary
  *   so the whole title fits. No brand segment → clamp the whole title at a
  *   word boundary. Never cuts mid-word; never adds an ellipsis to a title.
  * - Descriptions > DESC_MAX: clamp at the last SENTENCE boundary (. ! ?) that
@@ -27,7 +27,7 @@ const DESC_TRIGGER = 165;
 
 const DRY = process.argv.includes('--dry');
 // Titles are OFF by default: mechanical word-boundary truncation leaves
-// dangling cuts ("Worth It in — CertQuests"), and over-length titles aren't
+// dangling cuts ("Worth It in — Zero Day Stories"), and over-length titles aren't
 // penalised (Google just truncates the display). They need per-page rewriting,
 // not clamping. Opt in with --titles only if you've eyeballed the dry run.
 const TITLES = process.argv.includes('--titles');
@@ -37,13 +37,13 @@ const LIMIT = limIdx > -1 ? parseInt(process.argv[limIdx + 1], 10) : Infinity;
 const ROOT = path.resolve(__dirname, '..');
 const SKIP = new Set(['node_modules', '.git', 'docs', 'test', 'scripts', 'data', 'src', '.agents']);
 
-const BRAND_SEP = /\s*[|·—–]\s*CertQuests\s*$/;
+const BRAND_SEP = /\s*[|·—–]\s*Zero Day Stories\s*$/;
 
 function clampTitle(t) {
   if (t.length <= TITLE_MAX) return t;
   const m = t.match(BRAND_SEP);
   if (m) {
-    const suffix = m[0].replace(/^\s*/, ' ');        // " | CertQuests"
+    const suffix = m[0].replace(/^\s*/, ' ');        // " | Zero Day Stories"
     const head = t.slice(0, m.index).trimEnd();
     const budget = TITLE_MAX - suffix.length;
     if (budget > 12) {

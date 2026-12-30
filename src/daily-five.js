@@ -86,7 +86,7 @@
 
   function share(btn) {
     var text = 'Daily five, ' + longDay(now) + '\n' + saved.marks.map(function (m) { return m ? '\uD83D\uDFE9' : '\uD83D\uDFE5'; }).join('') + ' ' +
-      saved.marks.reduce(function (a, b) { return a + b; }, 0) + '/5\nhttps://certquests.com/daily/';
+      saved.marks.reduce(function (a, b) { return a + b; }, 0) + '/5\nhttps://zerodaystories.com/daily/';
     var done = function () { btn.textContent = 'Copied'; };
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ text: text }).catch(function () {}); return; }
     if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy your result', text); }); return; }

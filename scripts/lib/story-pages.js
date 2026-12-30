@@ -9,10 +9,10 @@ const { pick } = require('../../src/daily-five.js');
 const { score, times } = require('../../src/password-score.js');
 
 const ROOT = path.resolve(__dirname, '../..');
-const SITE = 'https://certquests.com';
+const SITE = 'https://zerodaystories.com';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const CSS = `  <link rel="stylesheet" href="/src/styles/stories.css?v=${VERSION}" />\n`;
-const FEED = '  <link rel="alternate" type="application/rss+xml" title="CertQuests stories" href="/stories/feed.xml" />\n';
+const FEED = '  <link rel="alternate" type="application/rss+xml" title="Zero Day Stories" href="/stories/feed.xml" />\n';
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 const load = () => read('data/stories.json');
@@ -120,7 +120,7 @@ ${s.learn ? `        <p class="story-learn">Studying for an exam? ${esc(s.learn[
     </section>`.replace(/\n\s*\n(?=\s*<\/aside>|\s*<p class="story-learn)/g, '\n');
   const image = `/src/assets/og/stories/${s.slug}.jpg`;
   return page({
-    urlPath: url, title: `${s.seo} | CertQuests`, description: s.desc, main, sea: s.sea,
+    urlPath: url, title: `${s.seo} | Zero Day Stories`, description: s.desc, main, sea: s.sea,
     head: CSS + (s.video ? `  <link rel="stylesheet" href="/src/styles/videos.css?v=${VERSION}" />\n` : '') + FEED,
     ogImage: `${image}?v=1`, ogType: 'article',
     ld: [
@@ -128,8 +128,8 @@ ${s.learn ? `        <p class="story-learn">Studying for an exam? ${esc(s.learn[
         '@context': 'https://schema.org', '@type': 'Article', headline: s.title, description: s.desc,
         image: [`${SITE}${image}`, `${SITE}/src/assets/stories/${s.slug}.webp`],
         datePublished: s.published || data.launched, dateModified: checked,
-        author: { '@type': 'Organization', name: 'CertQuests', url: `${SITE}/about/` },
-        publisher: { '@type': 'Organization', name: 'CertQuests', logo: { '@type': 'ImageObject', url: `${SITE}/src/assets/icons/favicon-512.png` } },
+        author: { '@type': 'Organization', name: 'Zero Day Stories', url: `${SITE}/about/` },
+        publisher: { '@type': 'Organization', name: 'Zero Day Stories', logo: { '@type': 'ImageObject', url: `${SITE}/src/assets/icons/favicon-512.png` } },
         mainEntityOfPage: SITE + url,
       },
       crumbs([['Home', '/'], ['Stories', '/stories/'], [s.title, url]]),
@@ -158,7 +158,7 @@ ${Object.entries(data.kinds).map(([k, name]) => `        <button type="button" a
       <p class="hub-more">New stories arrive in the <a href="/stories/feed.xml">RSS feed</a>. Looking for commands and short how-tos? They are under <a href="/news/">tips</a>.</p>
     </div>`;
   return page({
-    urlPath: '/stories/', title: 'Famous hacks, outages and bugs explained | CertQuests',
+    urlPath: '/stories/', title: 'Famous hacks, outages and bugs explained | Zero Day Stories',
     description: 'WannaCry, Stuxnet, CrowdStrike, Heartbleed, ILOVEYOU and more: what really happened, from the original reports, with a demo of every mistake you can try yourself.',
     main, head: CSS + FEED, ogImage: '/src/assets/og/stories/stories.jpg?v=1',
     ld: [
@@ -188,7 +188,7 @@ function dailyPage(data) {
       <p>The events come from <a href="/stories/">our stories</a> and a few other famous outages. A new game starts at midnight UTC.</p>
     </div>`;
   return page({
-    urlPath: '/daily/', title: 'Daily five: put the hacks and outages in order | CertQuests',
+    urlPath: '/daily/', title: 'Daily five: put the hacks and outages in order | Zero Day Stories',
     description: 'A free daily game. Put five famous hacks, outages and software bugs in the right order. The same five for everybody, a new set every day, no signup.',
     main, head: CSS, ogImage: '/src/assets/og/stories/daily.jpg?v=1',
     ld: [crumbs([['Home', '/'], ['Daily five', '/daily/']])],
@@ -239,7 +239,7 @@ ${exampleRows().map((r) => `          <tr><th scope="row"><code>${esc(r.p)}</cod
       <p>What happens when nobody changes the password at all: <a href="/stories/mirai/">how cameras with factory passwords hid Twitter and Netflix</a>.</p>
     </div>`;
   return page({
-    urlPath: '/password/', title: 'How long would it take to crack my password? | CertQuests',
+    urlPath: '/password/', title: 'How long would it take to crack my password? | Zero Day Stories',
     description: 'Type a password and see how long one graphics card needs to crack it, on a careless website and on a careful one. It runs in your browser and nothing is sent.',
     main, head: CSS, ogImage: '/src/assets/og/stories/password.jpg?v=1',
     ld: [
@@ -255,7 +255,7 @@ function feed(data) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-  <title>CertQuests stories</title>
+  <title>Zero Day Stories</title>
   <link>${SITE}/stories/</link>
   <atom:link href="${SITE}/stories/feed.xml" rel="self" type="application/rss+xml" />
   <description>Small mistakes that broke the internet, told from the original reports.</description>

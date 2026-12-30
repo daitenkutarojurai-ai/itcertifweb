@@ -46,7 +46,7 @@ const name = (p) => (p.rec ? title(p.rec) : p.name);
 const examUrl = (p) => (p.exam && p.exam.indexable ? p.exam.url : `/train.html?pack=${encodeURIComponent(p.id)}&amp;mode=quick`);
 const crumb = (trail) => ({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-  itemListElement: [['Home', '/'], ['Careers', '/careers/'], ...trail].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://certquests.com${u}` })),
+  itemListElement: [['Home', '/'], ['Careers', '/careers/'], ...trail].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://zerodaystories.com${u}` })),
 });
 const CRUMBS = '      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/careers/">Careers</a></nav>';
 const bullets = (xs) => `      <ul class="prose-list">\n${xs.map((x) => `        <li>${esc(x)}</li>`).join('\n')}\n      </ul>`;
@@ -89,7 +89,7 @@ ${rel.map((o) => `        <li><a href="/careers/${o.slug}/">${esc(o.title)}</a><
       </ul>
       <p class="muted">This order is our suggestion, not a rule. Last reviewed ${time(reviewed)}.</p>
     </div>`;
-  return { url, index: true, html: page({ urlPath: url, title: `${r.title} | CertQuests`, description: r.description, main, head: HEAD, ld: [crumb([[r.title, url]])] }) };
+  return { url, index: true, html: page({ urlPath: url, title: `${r.title} | Zero Day Stories`, description: r.description, main, head: HEAD, ld: [crumb([[r.title, url]])] }) };
 }
 
 function interview(g, maps, m, reviewed) {
@@ -115,7 +115,7 @@ ${g.questions.map((q, i) => `        <h3>${i + 1}. ${q.q}</h3>\n        ${q.a.jo
       <p class="muted">These are practice questions. They are not taken from real interviews. Last reviewed ${time(reviewed)}.</p>
     </div>`;
   const description = `${g.questions.length} practice questions with short answers for an interview on ${g.name} topics.`;
-  return { url, index, name: g.name, html: page({ urlPath: url, title: `${t} | CertQuests`, description, index, main, head: HEAD, ld: [crumb([[t, url]])] }) };
+  return { url, index, name: g.name, html: page({ urlPath: url, title: `${t} | Zero Day Stories`, description, index, main, head: HEAD, ld: [crumb([[t, url]])] }) };
 }
 
 function salaries(reviewed) {
@@ -131,7 +131,7 @@ ${bullets(['Read ten job adverts for the job you want, in your own city. Note th
       <p><a class="btn" href="/careers/">See the career plans</a></p>
       <p class="muted">Last reviewed ${time(reviewed)}.</p>
     </div>`;
-  return { url, index: false, html: page({ urlPath: url, title: `${t} | CertQuests`, description: 'Why we do not publish salary figures for certifications, and how to find real ones for your job and city.', index: false, main, head: HEAD }) };
+  return { url, index: false, html: page({ urlPath: url, title: `${t} | Zero Day Stories`, description: 'Why we do not publish salary figures for certifications, and how to find real ones for your job and city.', index: false, main, head: HEAD }) };
 }
 
 function hub(maps, ints) {
@@ -152,7 +152,7 @@ ${list('change')}
 ${ints.filter((i) => i.index).map((i) => `        <li><a href="${i.url}">${esc(i.name)}</a></li>`).join('\n')}
       </ul>
     </div>`;
-  return { url: '/careers/', index: true, html: page({ urlPath: '/careers/', title: 'IT careers: which exams for which job | CertQuests', description: 'Plans for IT jobs such as SOC analyst, cloud engineer and network engineer: which exams help, in which order, and what to build at home.', main, head: HEAD }) };
+  return { url: '/careers/', index: true, html: page({ urlPath: '/careers/', title: 'IT careers: which exams for which job | Zero Day Stories', description: 'Plans for IT jobs such as SOC analyst, cloud engineer and network engineer: which exams help, in which order, and what to build at home.', main, head: HEAD }) };
 }
 
 function build(m = loadModel()) {

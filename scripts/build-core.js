@@ -40,7 +40,7 @@ const SRC = path.join(__dirname, '..', 'src');
 const OUT = path.join(SRC, 'cq-core.js');
 
 function main() {
-  const banner = `/* CertQuests core bundle — generated ${new Date().toISOString()}
+  const banner = `/* Zero Day Stories core bundle — generated ${new Date().toISOString()}
  *
  * This file is concatenated by scripts/build-core.js. Do not edit by hand;
  * edit the source modules in src/*.js and re-run \`npm run build-core\`.

@@ -57,13 +57,10 @@
         '<a href="/daily/">Daily five</a>' +
         '<a href="/password/">Password test</a>' +
         '<div class="mobile-menu-divider"></div>' +
-        '<a href="/certifications/">Practice exams</a>' +
-        '<a href="/exam-changes/">Exam changes</a>' +
-        '<a href="/learning/">Courses</a>' +
-        '<a href="/cheatsheets/">Cheatsheets</a>' +
-        '<a href="/careers/">Careers</a>' +
-        '<a href="/profile.html">My progress</a>' +
+        '<a href="/about/">About</a>' +
         '<a href="/contact.html">Contact</a>' +
+        '<a href="/certifications/">Exam archive</a>' +
+        '<a href="/profile.html">My progress</a>' +
         '<a class="mobile-menu-app" href="https://play.google.com/store/apps/details?id=com.certquest.app" target="_blank" rel="noopener">Android app</a>' +
       '</nav>';
     document.body.appendChild(menu);

@@ -10,7 +10,7 @@ const sitemap = require('../scripts/gen-sitemap.js');
 const { loadModel } = require('../scripts/gen-exam-pages.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const ORIGIN = 'https://certquests.com';
+const ORIGIN = 'https://zerodaystories.com';
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const model = loadModel();
 const pages = S.htmlFiles(ROOT).map((f) => ({ f, html: read(f) }));

@@ -145,12 +145,12 @@
   function calendar(p) {
     var num = function (d) { return isoOf(d).replace(/-/g, ''); };
     var stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-    var url = 'https://certquests.com/train.html?pack=' + encodeURIComponent(p.v.c);
+    var url = 'https://zerodaystories.com/train.html?pack=' + encodeURIComponent(p.v.c);
     var event = function (id, from, to, title, note) {
       return ['BEGIN:VEVENT', 'UID:plan-' + p.v.c + '-' + p.v.s + '-' + id + '@certquests.com', 'DTSTAMP:' + stamp,
         'DTSTART;VALUE=DATE:' + num(from), 'DTEND;VALUE=DATE:' + num(plus(to, 1)), 'SUMMARY:' + safe(title), 'DESCRIPTION:' + safe(note), 'TRANSP:TRANSPARENT', 'END:VEVENT'];
     };
-    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CertQuests//Study planner//EN', 'CALSCALE:GREGORIAN'];
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zero Day Stories//Study planner//EN', 'CALSCALE:GREGORIAN'];
     p.weeks.forEach(function (w, i) {
       lines = lines.concat(event(i + 1, w.from, w.to, p.name + ': week ' + (i + 1), text(w) + '\n' + p.v.h + ' hours this week. Practice: ' + url));
     });

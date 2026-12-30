@@ -93,7 +93,7 @@
     root.id = 'cq-mascot';
     root.className = 'cq-mascot';
     root.setAttribute('role', 'complementary');
-    root.setAttribute('aria-label', 'Friendly tip from the CertQuests mascot');
+    root.setAttribute('aria-label', 'Friendly tip from the Zero Day Stories mascot');
     var initial = coachLeadTip() || TIPS[getTipIdx()];
     root.innerHTML =
       '<a href="' + initial.href + '" class="cq-mascot-bubble" aria-live="polite" aria-hidden="true">' +
@@ -101,7 +101,7 @@
         '<span class="cq-mascot-bubble-cta"></span>' +
         '<span class="cq-mascot-bubble-tail" aria-hidden="true"></span>' +
       '</a>' +
-      '<button type="button" class="cq-mascot-char" aria-label="Tip from CertQuests">' +
+      '<button type="button" class="cq-mascot-char" aria-label="Tip from Zero Day Stories">' +
         '<span class="cq-mascot-emoji" aria-hidden="true">' +
           '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">' +
             '<defs>' +
