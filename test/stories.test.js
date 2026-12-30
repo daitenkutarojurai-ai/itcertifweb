@@ -20,7 +20,7 @@ test('stories: the pages on disk are the generated ones', () => {
 });
 
 test('stories: each one is complete', () => {
-  const demos = read('src/story-demos.js');
+  const demos = read('src/story-demos.js') + read('src/story-demos-2.js');
   assert.equal(slugs.size, data.stories.length);
   for (const s of data.stories) {
     assert.ok(s.sources.length >= 1 && s.sources.every(([name, url]) => name && /^https:\/\//.test(url)), `${s.slug}: sources`);

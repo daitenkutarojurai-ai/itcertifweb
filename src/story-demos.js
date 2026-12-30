@@ -430,11 +430,16 @@
     show();
   };
 
-  function start() {
+  function run(D) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-demo]'), function (el) {
       var f = D[el.getAttribute('data-demo')];
       if (f) { f(el); el.classList.add('is-ready'); }
     });
+  }
+  /* For src/story-demos-2.js, which holds more demos. */
+  window.ZDS = { h: h, add: add, fill: fill, btn: btn, row: row, say: say, num: num, range: range, every: every, toggle: toggle, still: still, run: run };
+  function start() {
+    run(D);
     var bar = document.getElementById('story-filter'), list = document.querySelectorAll('#stories > li');
     if (!bar) return;
     bar.hidden = false;

@@ -3,7 +3,7 @@
  * the cache key, the font and stylesheet links, the header, the footer and the
  * account scripts. Used by gen-exam-pages.js, sync-header.js and retheme.js.
  */
-const VERSION = '140'; // the ?v= cache key of every .css / .js link on the site
+const VERSION = '141'; // the ?v= cache key of every .css / .js link on the site
 
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap';
 const FONT_LINK = `<link rel="stylesheet" href="${FONT_HREF}" />`;
