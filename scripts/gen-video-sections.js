@@ -125,13 +125,13 @@ function block(key) {
     '@context': 'https://schema.org',
     '@type': 'VideoObject',
     name: v.title,
-    description: `${v.title}. A short CertQuests video.`,
-    thumbnailUrl: `https://certquests.com/assets/video-posters/${v.poster || v.id}.webp`,
+    description: `${v.title}. A short Zero Day Stories video.`,
+    thumbnailUrl: `https://zerodaystories.com/assets/video-posters/${v.poster || v.id}.webp`,
     uploadDate: v.live,
     embedUrl: `https://www.youtube.com/embed/${v.id}`,
     url: watchUrl(v),
   }));
-  const youtube = `<a href="${DATA.social.find((x) => x.key === 'youtube').href}" target="_blank" rel="me noopener">CertQuests on YouTube</a>`;
+  const youtube = `<a href="${DATA.social.find((x) => x.key === 'youtube').href}" target="_blank" rel="me noopener">Zero Day Stories on YouTube</a>`;
   const css = `<link rel="stylesheet" href="/src/styles/videos.css?v=${VERSION}" />`;
   const tail = `${ld.length ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n  ` : ''}<script src="/src/cq-videos.js?v=${VERSION}" defer></script>
   ${END}`;
@@ -184,7 +184,7 @@ function inject(file, name, html) {
 
 for (const key of Object.keys(PAGES)) inject(path.join(ROOT, PAGES[key].file || `learning/${key}/index.html`), 'cq-videos', block(key));
 
-// Homepage footer: the accounts of CertQuests.
+// Homepage footer: the accounts of Zero Day Stories.
 const links = DATA.social
   .filter((x) => ICONS[x.key])
   .map((x) => `<a href="${x.href}" target="_blank" rel="me noopener">${icon(x.key, 20)} <span>${x.label}</span></a>`)

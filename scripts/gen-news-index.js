@@ -44,7 +44,7 @@ ${list.filter((a) => a.category !== 'outage').map(item).join('\n')}
       <p style="margin-top:32px">Looking for the outages and hacks? They are in <a href="/stories/">Stories</a>. For exam news, see <a href="/exam-changes/">exam changes and last dates</a>.</p>
     </div>`;
   return page({
-    urlPath: '/news/', title: 'Tips for Linux, Kubernetes, AWS and Terraform | CertQuests',
+    urlPath: '/news/', title: 'Tips for Linux, Kubernetes, AWS and Terraform | Zero Day Stories',
     description: 'Short guides for everyday IT work: Linux commands, kubectl, Dockerfiles, unused AWS resources, Terraform features, BGP and how to study. Free to read.',
     main, head: HEAD,
   });

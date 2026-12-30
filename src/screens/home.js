@@ -72,8 +72,8 @@ function buildHTML(brands, progress, streak) {
 
       <header class="home-header">
         <div class="app-logo">
-          <img src="/src/assets/icons/logopouple.png" alt="CertQuests" class="logo-bolt">
-          <span class="logo-text">CertQuests</span>
+          <img src="/src/assets/icons/logopouple.png" alt="Zero Day Stories" class="logo-bolt">
+          <span class="logo-text">Zero Day Stories</span>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
           <!-- Hearts -->
@@ -141,7 +141,7 @@ function buildHTML(brands, progress, streak) {
 
 function buildBrandSection(brand, progress) {
   const available = brand.packs.filter(p => p.available).length;
-  const brandColor = brand.color || brand.accent || '#2F87A5';
+  const brandColor = brand.color || brand.accent || '#5B6475';
 
   return `
     <div class="brand-section" data-brand-id="${brand.id}">

@@ -2,7 +2,7 @@
  * src/rpgclass.js — Phase 8.2: Career RPG class system
  *
  * A light identity/theming layer over the EXISTING gamification (level / XP
- * / path). You pick a class; its TITLE levels up with your CertQuests level
+ * / path). You pick a class; its TITLE levels up with your Zero Day Stories level
  * (5 RPG tiers). The class complements — not duplicates — the roadmap: when
  * a roadmap domain exists, the class auto-suggests to match it. Pure store +
  * title math; surfaced on /profile.html. No new cloud state (local-first,

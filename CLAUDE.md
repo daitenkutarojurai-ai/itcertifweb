@@ -1,27 +1,32 @@
-# CertQuests — Claude Project Brief
+# Zero Day Stories — Claude Project Brief
 
 True stories of hacks, outages and bugs with playable demos, and free practice
 tests for IT certifications (AWS, Azure, Cisco, CompTIA, GCP, Kubernetes, etc.). Static HTML/CSS/vanilla-JS, deployed to GitHub Pages by
 `.github/workflows/static.yml`. The only server-side surface is Supabase (auth +
 per-user data) — everything else is shipped as static assets.
 
+> **Name (owner, 2026-12-30):** CertQuests became **Zero Day Stories**, https://zerodaystories.com. Stories only:
+> no new exam content, no exam posts on the networks. The exam pages stay online as the "exam archive", linked
+> from the footer. `certquests.com` redirects here. Kept on purpose: the repository name, `com.certquest.app`,
+> the localStorage keys, the Supabase project and the `@certquests.com` ids inside calendar files.
+
 ## Site rules since the reshape (2026-12-22)
 
 **Purpose (changed 2026-12-29):** true stories of hacks, outages and bugs that started with something
-small, each with the mistake to try yourself. The practice exams stay, as an optional second part.
+small, each with the mistake to try yourself. The practice exams stay online as an archive (see the name note above).
 Reason: almost nobody found the exam pages, while the outage and hack videos did best.
 
 - **Stories:** `data/stories.json` is the only source. `npm run gen-stories` writes `/stories/<slug>/`,
   the four older ones under `/news/<slug>/` (videos link there, so they keep that address), `/stories/`,
   its feed, `/daily/` and `/password/`. Never edit those pages by hand; a test compares them.
   A new story needs: a sourced report for every fact, `small` + `big` that read as one sentence, a
-  still-life picture (one object, dark blue, FLUX.2) in `src/assets/stories/` as `<slug>.webp` 1344 x 1088
+  still-life picture (one object, charcoal background, FLUX.2) in `src/assets/stories/` as `<slug>.webp` 1344 x 1088
   and `<slug>-640.webp`, its edge colour in `sea`, a demo in `src/story-demos.js`, and
   `node scripts/og-stories.js` for the sharing picture. Invented names or numbers in a demo are said to be invented.
 - **Daily five:** `src/daily-five.js` picks from every story date plus `extra` in `data/stories.json`.
   Adding an event changes the games to come, so add several at once.
 - **Password test:** `src/password-score.js`, no dependency, nothing leaves the browser.
-- **Homepage:** `scripts/lib/home-page.js`, written by `npm run gen-exams`. Stories first, exams last.
+- **Homepage:** `scripts/lib/home-page.js`, written by `npm run gen-exams`. Stories only since 30 December 2026.
   The dominoes at the top are a Blender scene: `scripts/blender/hero-dominoes.py` (the fall is calculated
   there), then `scripts/blender/hero-files.sh`. Files in `src/assets/hero/`, player in `src/home.js`; `HIT` there
   is the second the giant lands (`LANDS` / 30). The film plays only when a visitor pushes the small one.
@@ -52,17 +57,23 @@ Reason: almost nobody found the exam pages, while the outage and hack videos did
   linked source.
 - **Tips (`/news/`):** short guides. No exam guides: exam facts live on `/exams/`. Only indexed pages
   are in `data/news.json` (the four outages stay in it); the hub comes from `npm run gen-news-index`. Older articles that nobody has checked again are noindex with a notice.
-- **Look (redesign of 2026-12-27):** `src/styles/site.css`. Deep ocean page heads, white paper, one
-  coral button. `<html class="cq-light">` for reading pages (new pages load only this file),
-  `<html class="cq-dark">` for the quiz, path, profile and other practice pages. Colours are the
-  `--cq-*` tokens; `.hero` and `.page-head` switch them to the dark values and `.on-paper` switches
-  them back inside a dark area. Coral `#FF8F6B` is for the main action only, with dark ink on it.
-  Font: Hanken Grotesk, with JetBrains Mono for commands only. Cards have a 16 to 24px radius and a thin
-  line; a soft shadow is for things that lift. No colour gradients, glows or vendor colours; no small
-  capital labels; no text under 12.5px; statuses are tinted pills and always carry a word.
+- **Look (30 December 2026):** `src/styles/site.css`. Night, white paper, one yellow button: only the small
+  thing is lit. Charcoal `#1B1E24` page heads, white content, signal yellow `#FFC53D` with dark ink for the
+  main action and for the small mistake in a demo, red only for a failure. `<html class="cq-light">` for reading
+  pages (new pages load only this file), `<html class="cq-dark">` for the quiz, path, profile and other practice
+  pages. Colours are the `--cq-*` tokens (`-deep`, `-aqua` and `-coral` are old names); `.hero` and `.page-head`
+  switch them to the dark values and `.on-paper` switches them back inside a dark area. Font: Hanken Grotesk, with
+  JetBrains Mono for commands only. Cards have a 16 to 24px radius and a thin line; a soft shadow is for things that
+  lift. No colour gradients, glows or vendor colours; no small capital labels; no text under 12.5px; statuses are
+  tinted pills and always carry a word.
+- **Logo and brand pictures:** made by `~/CertQuests/assets/zero-day-stories/make.py` (a tear-off calendar page with
+  a slashed zero). `calendar-wall.webp`, behind the page heads, shows the days of real stories.
+- **Older blue pictures** were turned into the night with `grade.py` in the same folder. The dominoes keep that look
+  through `scripts/blender/night.cube`, which `hero-files.sh` applies. A new story picture is made on a charcoal
+  background (`#1B1E24` to `#2A2D35`), one object, no blue.
 - **Page head:** `page()` in `scripts/lib/chrome.js` moves the breadcrumb, title, lede, buttons and
-  finder of a generated page into the dark `.page-head` by itself (`withHead`). The engraving behind it is
-  `src/assets/engraving.svg`, written by `node scripts/gen-engraving.js`.
+  finder of a generated page into the dark `.page-head` by itself (`withHead`). The pages behind it are
+  `src/assets/calendar-wall.webp`.
 - **Header, footer, cache key:** one source, `scripts/lib/chrome.js`. Apply it with
   `node scripts/sync-header.js <folders or files>`. A footer marked `data-custom` is kept.
 - **Old dark pages:** `node scripts/retheme.js <folders or files>` moves them to light and

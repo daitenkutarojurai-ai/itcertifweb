@@ -13,7 +13,7 @@ function site(files, run) {
   for (const [f, s] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), s); }
   try { return run(root); } finally { fs.rmSync(root, { recursive: true }); }
 }
-const map = (...u) => u.map((x) => `<loc>https://certquests.com${x}</loc>`).join('');
+const map = (...u) => u.map((x) => `<loc>https://zerodaystories.com${x}</loc>`).join('');
 const stub = '<meta http-equiv="refresh" content="0; url=/a/" />';
 const noindex = '<meta name="robots" content="noindex, follow" />';
 
@@ -28,7 +28,7 @@ test('sitemaps: missing, stub, noindex and double entries are reported from both
 
 test('links: missing pages and stubs are reported, everything else is not', () => {
   const out = site({
-    'index.html': '<a href="/a/">1</a><a href="/gone/">2</a><a class="x" href=\'/old/\'>3</a><a href="b.html?x=1#y">4</a><a href="#z">5</a><a href="mailto:a@b.c">6</a><a href="https://example.com/no/">7</a><a href="https://certquests.com/gone2/">8</a><script>var s=\'<a href="/js/">\'</script><!-- <a href="/c/"> -->',
+    'index.html': '<a href="/a/">1</a><a href="/gone/">2</a><a class="x" href=\'/old/\'>3</a><a href="b.html?x=1#y">4</a><a href="#z">5</a><a href="mailto:a@b.c">6</a><a href="https://example.com/no/">7</a><a href="https://zerodaystories.com/gone2/">8</a><script>var s=\'<a href="/js/">\'</script><!-- <a href="/c/"> -->',
     'a/index.html': '<a href="../b.html">ok</a><a href="missing/">bad</a>', 'b.html': '<a href="/a">ok</a>', 'old/index.html': stub,
   }, S.linkProblems);
   assert.deepEqual(out.map((x) => x.split(':')[0]).sort(), ['/a/missing/', '/gone/', '/gone2/', '/old/']);

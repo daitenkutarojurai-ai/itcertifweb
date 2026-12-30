@@ -350,9 +350,9 @@
 
     /* Background gradient */
     var bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#0B2C41');
+    bg.addColorStop(0, '#22262E');
     bg.addColorStop(0.5, '#1e2456');
-    bg.addColorStop(1, '#08263A');
+    bg.addColorStop(1, '#1B1E24');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
@@ -364,7 +364,7 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
     }
-    radial(W * 0.2, H * 0.25, 500, 'rgba(124, 199, 222,0.35)');
+    radial(W * 0.2, H * 0.25, 500, 'rgba(195, 201, 212,0.35)');
     radial(W * 0.85, H * 0.7, 500, 'rgba(227, 167, 196,0.30)');
     radial(W * 0.5, H * 1.0, 500, 'rgba(74,222,128,0.18)');
 
@@ -372,7 +372,7 @@
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.font = '600 36px "Space Grotesk", system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('CertQuests', 60, 90);
+    ctx.fillText('Zero Day Stories', 60, 90);
 
     /* Big stage emoji */
     var emoji = api.stageEmojiForLevel(stats.level || 1);
@@ -409,7 +409,7 @@
     ctx.fillText((stats.xp || 0) + ' XP', W * 0.20, statY + 20);
     ctx.fillStyle = '#4ade80';
     ctx.fillText((stats.streakDays || 0) + 'd 🔥', W * 0.50, statY + 20);
-    ctx.fillStyle = '#7CC7DE';
+    ctx.fillStyle = '#C3C9D4';
     ctx.fillText(fmtPct(stats.correctAnswered || 0, stats.questionsAnswered || 0), W * 0.80, statY + 20);
     ctx.font = '500 22px "DM Sans", system-ui, sans-serif';
     ctx.fillStyle = '#cbd5e1';
@@ -420,7 +420,7 @@
     /* Footer URL */
     ctx.font = '500 24px "JetBrains Mono", monospace';
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.fillText('certquests.com', W / 2, H - 50);
+    ctx.fillText('zerodaystories.com', W / 2, H - 50);
   }
 
   function openShare() {
@@ -455,8 +455,8 @@
       var file = new File([blob], 'certquests.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({
-          title: 'My CertQuests progress',
-          text: 'Level ' + (window.cqStats.get().level || 1) + ' on CertQuests — guided IT cert practice.',
+          title: 'My Zero Day Stories progress',
+          text: 'Level ' + (window.cqStats.get().level || 1) + ' on Zero Day Stories — guided IT cert practice.',
           files: [file]
         }).catch(function () {});
       } else {
@@ -482,7 +482,7 @@
     banner.innerHTML =
       '<div class="profile-empty-state-emoji" aria-hidden="true">🥚</div>' +
       '<div class="profile-empty-state-body">' +
-        '<h2>Your CertQuests profile starts here</h2>' +
+        '<h2>Your Zero Day Stories profile starts here</h2>' +
         '<p>Sessions, XP, hats and laurels show up below as soon as you play. ' +
         'Pick a cert and start a quick quiz to seed the page.</p>' +
         '<div class="profile-empty-state-actions">' +

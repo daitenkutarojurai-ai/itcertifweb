@@ -21,7 +21,7 @@
   /* ───── Node-type metadata ───── */
   var NODE_META = {
     concept:   { icon: '💡', label: 'Concept',    color: '#E3A7C4' },
-    quiz:      { icon: '🎯', label: 'Quiz',       color: '#7CC7DE' },
+    quiz:      { icon: '🎯', label: 'Quiz',       color: '#C3C9D4' },
     minigame:  { icon: '🎮', label: 'Mini-game',  color: '#4ade80' },
     subboss:   { icon: '👹', label: 'Sub-boss',   color: '#f97316' },
     chest:     { icon: '🎁', label: 'Reward',     color: '#fde047' },
@@ -173,7 +173,7 @@
     opts = opts || {};
     var n = opts.count || 36;
     var origin = opts.origin || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    var colors = opts.colors || ['#7CC7DE','#E3A7C4','#4ade80','#fbbf24','#f472b6','#22d3ee'];
+    var colors = opts.colors || ['#C3C9D4','#E3A7C4','#4ade80','#fbbf24','#f472b6','#22d3ee'];
     /* Evict oldest if at the cap — guards against DOM-leak via piles of
        burst containers when the user triggers a flurry of celebrations. */
     while (confettiContainers.length >= MAX_CONFETTI_CONTAINERS) {
@@ -244,7 +244,7 @@
     if (!cls) { chip.hidden = true; return; }
     var level = (window.cqStats && window.cqStats.get) ? (window.cqStats.get().level || 1) : 1;
     chip.textContent = cls.emoji + ' ' + window.cqClass.titleFor(cls, level);
-    try { chip.style.setProperty('--class-accent', cls.accent || '#7CC7DE'); } catch (_) {}
+    try { chip.style.setProperty('--class-accent', cls.accent || '#C3C9D4'); } catch (_) {}
     chip.hidden = false;
   }
   window.addEventListener('cq:class-changed', renderPathClassChip);
@@ -1130,7 +1130,7 @@
   function renderPathIndex() {
     var main = document.querySelector('main.path-page');
     if (!main) return;
-    document.title = 'Learning Paths — CertQuests';
+    document.title = 'Learning Paths — Zero Day Stories';
     var loading = el('p', { class: 'path-index-loading', text: 'Loading paths…' });
     main.appendChild(loading);
 
@@ -1138,7 +1138,7 @@
       .then(function (r) { return r.json(); })
       .then(function (list) {
         loading.remove();
-        document.title = 'Cert Quest — CertQuests';
+        document.title = 'Cert Quest — Zero Day Stories';
         var allProg = loadProgress();
         var header = el('header', { class: 'path-header path-index-header' }, [
           el('div', { class: 'path-header-eyebrow', text: '🗺️ Cert Quest · pick your journey' }),
@@ -1160,7 +1160,7 @@
           var card = el('a', {
             class: 'path-index-card',
             href: '/path.html?pack=' + encodeURIComponent(p.packId),
-            style: '--brand-color:' + (p.brandColor || '#7CC7DE')
+            style: '--brand-color:' + (p.brandColor || '#C3C9D4')
           }, [
             el('div', { class: 'path-index-icon', text: brandEmoji(p.brandName) }),
             (function () {
@@ -1247,7 +1247,7 @@
         $('#path-nodes').textContent = pathDoc.meta.totalNodes + ' nodes';
         maybeRenderReviewCTA(packId);
         renderPathClassChip();
-        document.title = pathDoc.title + ' — Cert Quest · CertQuests';
+        document.title = pathDoc.title + ' — Cert Quest · Zero Day Stories';
         hide('path-loading'); show('path-root');
         renderMap(pathDoc);
       })
@@ -1375,7 +1375,7 @@
 
       /* Confetti */
       var r = chestEl.getBoundingClientRect();
-      burstConfetti({ origin: { x: r.left + r.width/2, y: r.top + r.height/2 }, count: 60, colors: ['#fde047','#fbbf24','#f97316','#E3A7C4','#7CC7DE'] });
+      burstConfetti({ origin: { x: r.left + r.width/2, y: r.top + r.height/2 }, count: 60, colors: ['#fde047','#fbbf24','#f97316','#E3A7C4','#C3C9D4'] });
     });
 
     continueBtn.addEventListener('click', function () {

@@ -116,7 +116,7 @@ function scheduleCapacitorNotification(date) {
   // await LocalNotifications.schedule({
   //   notifications: [{
   //     id: 1,
-  //     title: "CertQuests 🎯",
+  //     title: "Zero Day Stories 🎯",
   //     body: buildReminderBody(),
   //     schedule: { at: date, repeats: true, every: 'day' },
   //     channelId: 'reminders',
@@ -128,7 +128,7 @@ function fireReminder() {
   if (!isPermissionGranted()) return;
 
   const daysSince = getDaysSinceLastVisit();
-  const title     = 'CertQuests ⚡';
+  const title     = 'Zero Day Stories ⚡';
   const body      = buildReminderBody(daysSince);
 
   if (CAPACITOR_ENABLED) {
@@ -166,7 +166,7 @@ export function schedulePostQuizReminder(packName, score, total) {
   // Browser: schedule for 24 hours later
   setTimeout(() => {
     if (!isPermissionGranted()) return;
-    new Notification('CertQuests ⚡', { body: message });
+    new Notification('Zero Day Stories ⚡', { body: message });
   }, 24 * 60 * 60 * 1000);
 }
 

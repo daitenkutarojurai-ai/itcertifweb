@@ -136,19 +136,19 @@ ${c.picks.map((v) => `        <li><span class="muted">${esc(v.profile)}</span><s
 ${c.sources ? `      <p class="muted">Experience rules: ${c.sources.map((s) => `<a href="${esc(s.url)}" rel="noopener">${esc(s.label)}</a>`).join(', ')}.</p>\n` : ''}      <p class="muted">Last reviewed ${time(c.lastReviewed)}. <a href="/career-quiz/">Not sure which exam comes first?</a></p>
     </div>`;
   const desc = c.lede.length <= 158 ? c.lede : `${c.lede.slice(0, 157).replace(/\s+\S*$/, '').replace(/[,;:.]$/, '')}…`;
-  return { url, index, title: c.title, html: page({ urlPath: url, title: `${c.title} | CertQuests`, description: desc, index, main, head: HEAD, ld: [crumbs(c.title, url)] }) };
+  return { url, index, title: c.title, html: page({ urlPath: url, title: `${c.title} | Zero Day Stories`, description: desc, index, main, head: HEAD, ld: [crumbs(c.title, url)] }) };
 }
 
 const crumbs = (t, url) => ({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-  itemListElement: [['Home', '/'], ['Compare', '/compare/'], [t, url]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://certquests.com${u}` })),
+  itemListElement: [['Home', '/'], ['Compare', '/compare/'], [t, url]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://zerodaystories.com${u}` })),
 });
 
 /** The two pages about other practice sites. Only what a reader can check is said about them. */
 function altPages(m) {
   const open = m.exams.filter((e) => e.indexable).length;
   const total = m.packs.reduce((n, p) => n + p.count, 0).toLocaleString('en-US');
-  const ours = `      <h2>What CertQuests offers</h2>
+  const ours = `      <h2>What Zero Day Stories offers</h2>
       <ul class="prose-list">
         <li>Free practice tests with an explanation for each question. No account needed.</li>
         <li>${m.packs.length} question banks with ${total} questions in total. Some banks cover exams that are over, and we say so.</li>
@@ -171,18 +171,18 @@ ${body}
       <p><a class="btn" href="/certifications/">Find your exam</a></p>
       <p class="muted">Last reviewed ${time('2026-12-22')}. We earn nothing from the sites named here.</p>
     </div>`;
-    return { url, index: true, title: t, html: page({ urlPath: url, title: `${t} | CertQuests`, description: desc, main, head: HEAD, ld: [crumbs(t, url)] }) };
+    return { url, index: true, title: t, html: page({ urlPath: url, title: `${t} | Zero Day Stories`, description: desc, main, head: HEAD, ld: [crumbs(t, url)] }) };
   };
   return [
-    mk('examtopics-alternative', 'A free alternative to ExamTopics', 'What CertQuests offers if you are looking for an alternative to ExamTopics, what it lacks, and how to judge any practice site.',
-      `      <p class="lede">ExamTopics lists material for a very large number of exams. CertQuests covers fewer exams and links its exam-page questions to the official documentation. Here is how to tell which one you need.</p>
+    mk('examtopics-alternative', 'A free alternative to ExamTopics', 'What Zero Day Stories offers if you are looking for an alternative to ExamTopics, what it lacks, and how to judge any practice site.',
+      `      <p class="lede">ExamTopics lists material for a very large number of exams. Zero Day Stories covers fewer exams and links its exam-page questions to the official documentation. Here is how to tell which one you need.</p>
 ${ours}
       <h2>Where ExamTopics goes further</h2>
       <ul class="prose-list">
         <li>Its <a href="https://www.examtopics.com/" rel="noopener nofollow">list of vendors and exams</a> is much longer than ours. If your exam is not in <a href="/certifications/">our list</a>, look elsewhere.</li>
       </ul>
 ${check}`),
-    mk('boson-alternatives', 'Free alternatives to Boson practice exams', 'Free ways to practise before you pay for Boson ExSim-Max, what CertQuests offers and what it lacks, and how to judge any practice site.',
+    mk('boson-alternatives', 'Free alternatives to Boson practice exams', 'Free ways to practise before you pay for Boson ExSim-Max, what Zero Day Stories offers and what it lacks, and how to judge any practice site.',
       `      <p class="lede">Boson sells practice exams called ExSim-Max and a network simulator called NetSim. If you want to practise for free first, this is what you can use and what you will miss.</p>
 ${ours}
       <h2>What you will not find here</h2>
@@ -221,7 +221,7 @@ ${alts.map(li).join('\n')}
       </ul>
       <p style="margin-top:32px"><a class="btn" href="/career-quiz/">Which exam first?</a></p>
     </div>`;
-  return { url, index: true, html: page({ urlPath: url, title: 'Compare IT certification exams | CertQuests', description: 'IT certification exams side by side: who they are for, price, length, passing score and last dates, each with its source.', main, head: HEAD }) };
+  return { url, index: true, html: page({ urlPath: url, title: 'Compare IT certification exams | Zero Day Stories', description: 'IT certification exams side by side: who they are for, price, length, passing score and last dates, each with its source.', main, head: HEAD }) };
 }
 
 function build() {

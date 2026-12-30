@@ -322,10 +322,10 @@ ${traps.map((t) => `          <li>${rich(t)}</li>`).join('\n')}
 
   const crumbs = [['Home', '/'], ['Exams', '/certifications/'], [pack.vendor.name, vendorUrl], [rec.name, e.url]];
   const ld = [breadcrumb(crumbs)];
-  if (checked) ld.push({ '@context': 'https://schema.org', '@type': 'WebPage', name: `${name} practice questions`, url: `https://certquests.com${e.url}`, dateModified: checked });
+  if (checked) ld.push({ '@context': 'https://schema.org', '@type': 'WebPage', name: `${name} practice questions`, url: `https://zerodaystories.com${e.url}`, dateModified: checked });
   return page({
     urlPath: e.url,
-    title: `${name} practice questions, free | CertQuests`,
+    title: `${name} practice questions, free | Zero Day Stories`,
     description: `Free ${name} practice questions${qs.length ? ` with every answer explained: ${qs.length} on this page, ${num(pack.count)} in the quiz` : `: ${num(pack.count)} in the quiz, every answer explained`}. No signup.`,
     index: e.indexable,
     main, ld,
@@ -335,7 +335,7 @@ ${traps.map((t) => `          <li>${rich(t)}</li>`).join('\n')}
 
 const breadcrumb = (items) => ({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-  itemListElement: items.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://certquests.com${u}` })),
+  itemListElement: items.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: `https://zerodaystories.com${u}` })),
 });
 
 /* ── Lists ───────────────────────────────────────────────────────────── */
@@ -389,7 +389,7 @@ ${listTable(over, m, { over: true, caption: `${esc(v.name)} exams that are over`
   const names = current.slice(0, 3).map(packTitle).join(', ');
   return page({
     urlPath: url,
-    title: `${v.name} practice questions, free | CertQuests`,
+    title: `${v.name} practice questions, free | Zero Day Stories`,
     description: `Free ${v.name} practice questions${names ? ` for ${names}${current.length > 3 ? ' and more' : ''}` : ''}. Every answer explained, no signup.`,
     index, main,
     ld: [breadcrumb([['Home', '/'], ['Exams', '/certifications/'], [v.name, url]])],
@@ -418,7 +418,7 @@ ${groups}
     </div>`;
   return page({
     urlPath: '/certifications/',
-    title: 'All IT exams: free practice questions | CertQuests',
+    title: 'All IT exams: free practice questions | Zero Day Stories',
     description: `Free practice questions for ${cur.length} IT exams from Cisco, AWS, Microsoft, CompTIA and more, with the status of each exam. Every answer explained, no signup.`,
     main,
     ld: [breadcrumb([['Home', '/'], ['Exams', '/certifications/']])],
@@ -462,10 +462,10 @@ ${unchecked.map(([v, ps]) => `        <li><strong>${esc(v.name)}:</strong> ${ps.
     </div></section>` : ''}`;
   return page({
     urlPath: '/exam-changes/',
-    title: 'IT exam changes: live, changing and retired exams | CertQuests',
+    title: 'IT exam changes: live, changing and retired exams | Zero Day Stories',
     description: 'Check whether an IT exam code is still live, when it ends and what replaces it, with a source and the date we checked each one.',
     main,
-    ld: [breadcrumb([['Home', '/'], ['Exam changes', '/exam-changes/']]), { '@context': 'https://schema.org', '@type': 'WebPage', name: 'IT exam changes', url: 'https://certquests.com/exam-changes/', dateModified: m.today }],
+    ld: [breadcrumb([['Home', '/'], ['Exam changes', '/exam-changes/']]), { '@context': 'https://schema.org', '@type': 'WebPage', name: 'IT exam changes', url: 'https://zerodaystories.com/exam-changes/', dateModified: m.today }],
     scripts: `  <script src="/src/exam.js?v=${VERSION}" defer></script>\n`,
   });
 }
@@ -474,7 +474,7 @@ function sitemap(m) {
   const urls = [['/exam-changes/', m.today], ...m.exams.filter((e) => e.indexable).map((e) => [e.url, lastChecked(e.rec) || m.today]).sort()];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(([u, d]) => `  <url><loc>https://certquests.com${u}</loc><lastmod>${d}</lastmod></url>`).join('\n')}
+${urls.map(([u, d]) => `  <url><loc>https://zerodaystories.com${u}</loc><lastmod>${d}</lastmod></url>`).join('\n')}
 </urlset>
 `;
 }
@@ -485,7 +485,7 @@ const TOOL = { codes, title, time, breadcrumb, STATUS };
 function build(opts = {}) {
   const m = loadModel(opts);
   const files = {
-    'index.html': homePage(m, { renderRail, questionBlock, codes, num, title, practiceUrl, printable: R.printable }, m.index, fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')),
+    'index.html': homePage(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')),
     'about/index.html': T.aboutPage(m, TOOL),
     'career-quiz/index.html': T.quizPage(m, TOOL),
     'study-planner/index.html': T.plannerPage(m, TOOL),

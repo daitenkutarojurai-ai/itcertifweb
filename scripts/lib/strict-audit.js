@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const SKIP_DIRS = new Set(['node_modules', '.git', '.github', '.agents', '.claude', 'docs', 'audits', 'data', 'test', 'scripts', 'supabase', 'functions']);
-const ORIGIN = 'https://certquests.com';
+const ORIGIN = 'https://zerodaystories.com';
 
 const isStub = (html) => /<meta http-equiv="refresh"/i.test(html);
 const isNoindex = (html) => /<meta\b(?=[^>]*\bname="robots")(?=[^>]*\bcontent="[^"]*noindex)[^>]*>/i.test(html);

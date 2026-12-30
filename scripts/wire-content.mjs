@@ -85,7 +85,7 @@ const CATEGORIES = [
   for (const slug of missing) {
     const html = read(`news/${slug}/index.html`);
     const title = (html.match(/<title>([^<]*)<\/title>/i)?.[1] ?? slug)
-      .replace(/\s*\|\s*CertQuests\s*$/i, "")
+      .replace(/\s*\|\s*Zero Day Stories\s*$/i, "")
       .trim();
     const excerpt = (html.match(/<meta name="description" content="([^"]*)"/i)?.[1] ?? "").trim();
     const date =
@@ -162,7 +162,7 @@ const CATEGORIES = [
     const priority = rel.startsWith("careers/") ? 0.85 : rel.startsWith("news/") ? 0.7 : 0.8;
     const loc = rel.endsWith(".html") ? `/${rel}` : `/${rel}/`;
     changes.push(`sitemap entry added: ${loc}`);
-    return `  <url>\n    <loc>https://certquests.com${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${priority}</priority>\n  </url>\n`;
+    return `  <url>\n    <loc>https://zerodaystories.com${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>${priority}</priority>\n  </url>\n`;
   });
   if (blocks.length && !CHECK_ONLY) {
     writeFileSync(r(sitemapPath), sitemap.replace("</urlset>", blocks.join("") + "</urlset>"));
