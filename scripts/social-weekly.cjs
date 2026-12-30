@@ -1,5 +1,5 @@
 /**
- * Weekly Facebook + Instagram post (page "CertsQuests", @certquets): one practice question.
+ * Weekly Facebook + Instagram post (page "Zero Day Stories", @zerodaystoriescom): one practice question.
  * Run by .github/workflows/social-weekly.yml; by hand:
  *   node scripts/social-weekly.cjs --dry-run [--week N] [--weeks N]
  *
@@ -22,7 +22,7 @@ const { effectiveStatus } = require("./lib/exam-rules.js");
 const { fileFor, isStub } = require("./lib/strict-audit.js");
 
 const ROOT = path.resolve(__dirname, "..");
-const SITE = "https://certquests.com";
+const SITE = "https://zerodaystories.com";
 const GRAPH = "https://graph.facebook.com/v21.0";
 const args = process.argv.slice(2);
 const DRY = args.includes("--dry-run");
@@ -102,7 +102,7 @@ const frame = (badge, P) => `
   <rect x="0" y="${H - 14}" width="${W}" height="14" fill="url(#brand)"/>
   <rect x="64" y="64" rx="26" width="${badge.length * 17 + 56}" height="58" fill="#06080f" fill-opacity="0.85" stroke="#3b82f6" stroke-width="2"/>
   <text x="90" y="103" font-family="${SANS}" font-size="28" font-weight="700" fill="#93c5fd">${esc(badge)}</text>
-  <text x="64" y="${H - 52}" font-family="${SANS}" font-size="38" font-weight="800" fill="#FFFFFF">certquests.com</text>`;
+  <text x="64" y="${H - 52}" font-family="${SANS}" font-size="38" font-weight="800" fill="#FFFFFF">zerodaystories.com</text>`;
 
 /** The question for the week of `date`. An exam must still be bookable a week later. */
 function questionPost(date, model) {
