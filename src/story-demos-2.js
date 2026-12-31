@@ -169,7 +169,7 @@
         btn('Look inside', function () { looked = true; out.textContent = i === key ? 'A small file called wallet. This is the key.' : 'Empty.'; }, true));
       return c;
     });
-    out.textContent = 'No label on either of them.';
+    out.textContent = 'Which one holds the key?';
     fill(el, h('div.d-two', null, cards), out);
   };
 
