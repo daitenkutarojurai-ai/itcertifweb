@@ -1,6 +1,6 @@
 /**
- * Publishes the videos rendered by scripts/shorts-video.cjs as Reels on the "CertsQuests" Facebook page and
- * Instagram @certquets (same secrets as social-weekly: FB_ACCESS_TOKEN = page token, FB_PAGE_ID, IG_USER_ID).
+ * Publishes the videos rendered by scripts/shorts-video.cjs as Reels on the "Zero Day Stories" Facebook page and
+ * Instagram @zerodaystoriescom (same secrets as social-weekly: FB_ACCESS_TOKEN = page token, FB_PAGE_ID, IG_USER_ID).
  *
  *   node scripts/shorts-publish.cjs --dir shorts-out [--dry-run] [--only fb|ig] [--fb-video <id>] [--allow-silent]
  *   node scripts/shorts-publish.cjs --check          # token rights only, nothing is published
