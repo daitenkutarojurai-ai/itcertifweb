@@ -98,7 +98,7 @@ ${s.take.map((x) => `          <li>${rich(x)}</li>`).join('\n')}
         </ul>
         <h2>Sources</h2>
         <ul class="src-list">
-${s.sources.map(([n, u]) => `          <li><a href="${esc(u)}" rel="noopener">${esc(n)}</a></li>`).join('\n')}
+${s.sources.map(([n, u]) => `          <li>${u ? `<a href="${esc(u)}" rel="noopener">${esc(n)}</a>` : esc(n)}</li>`).join('\n')}
         </ul>
         <p class="muted">Checked against these sources on <time datetime="${checked}">${day(checked)}</time>.${s.published ? ` First published <time datetime="${s.published}">${day(s.published)}</time>.` : ''}</p>
       </article>

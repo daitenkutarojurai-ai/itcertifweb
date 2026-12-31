@@ -23,7 +23,7 @@ test('stories: each one is complete', () => {
   const demos = read('src/story-demos.js') + read('src/story-demos-2.js');
   assert.equal(slugs.size, data.stories.length);
   for (const s of data.stories) {
-    assert.ok(s.sources.length >= 1 && s.sources.every(([name, url]) => name && /^https:\/\//.test(url)), `${s.slug}: sources`);
+    assert.ok(s.sources.length >= 1 && s.sources.some(([, url]) => url) && s.sources.every(([name, url]) => name && (url === undefined || /^https:\/\//.test(url))), `${s.slug}: sources`);  // a source without a link is only named
     assert.match(s.date, /^\d{4}-\d\d-\d\d$/, s.slug);
     assert.match(s.sea, /^#[0-9A-Fa-f]{6}$/, s.slug);
     assert.ok(s.seo.length <= 65 && s.desc.length >= 120 && s.desc.length <= 166, `${s.slug}: title ${s.seo.length}, description ${s.desc.length}`);
