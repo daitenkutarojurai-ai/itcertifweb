@@ -15,7 +15,7 @@ const data = P.load();
 const slugs = new Set(data.stories.map((s) => s.slug));
 
 test('stories: the pages on disk are the generated ones', () => {
-  const old = Object.entries(files()).filter(([f, html]) => !has(f) || read(f) !== html).map(([f]) => f);
+  const old = [...files()].filter(([f, html]) => !has(f) || read(f) !== html).map(([f]) => f);
   assert.deepStrictEqual(old, [], 'run npm run gen-stories');
 });
 
@@ -59,4 +59,20 @@ test('password test: weak passwords fall at once, long phrases last, nothing is 
   assert.match(String(rows[2].bad), /year/);
   assert.doesNotMatch(read('src/password-score.js'), /fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/);
   assert.ok(pw);
+});
+
+test('how long: every time has a story and a source, bars are in order, pictures exist', () => {
+  const H = require('../scripts/lib/how-long.js');
+  const d = H.load();
+  const html = read('how-long/index.html');
+  for (const list of [d.broke, d.over]) {
+    list.forEach((r, i) => {
+      assert.ok(slugs.has(r.slug), r.slug);
+      assert.match(r.source, /^https:\/\//, r.slug);
+      assert.ok(html.includes(r.source) && html.includes(r.time), r.slug);
+      assert.ok(H.at(r.seconds) > 0 && H.at(r.seconds) <= 100, r.slug);
+      assert.ok(!i || list[i - 1].seconds <= r.seconds, `${r.slug}: shortest first`);
+    });
+  }
+  for (const f of ['src/assets/how-long/how-long-chart.png', 'src/assets/og/stories/how-long.jpg']) assert.ok(has(f), f);
 });

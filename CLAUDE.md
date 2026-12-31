@@ -27,6 +27,9 @@ Reason: almost nobody found the exam pages, while the outage and hack videos did
 - **Daily five:** `src/daily-five.js` picks from every story date plus `extra` in `data/stories.json`.
   Adding an event changes the games to come, so add several at once. A story whose `when` is only a year stays out of the game.
 - **Kinds:** hack, outage, bug and idea (shown as "Breakthroughs", for a good idea and not a mistake).
+- **How long (`/how-long/`):** the chart of how fast failures happen and how long they last. Times and sources in
+  `data/how-long.json`, page in `scripts/lib/how-long.js`, written by `npm run gen-stories`; then
+  `node scripts/how-long-pictures.js` for the chart to download and the sharing picture.
 - **Password test:** `src/password-score.js`, no dependency, nothing leaves the browser.
 - **Homepage:** `scripts/lib/home-page.js`, written by `npm run gen-exams`. Stories only since 30 December 2026.
   The dominoes at the top are a Blender scene: `scripts/blender/hero-dominoes.py` (the fall is calculated
