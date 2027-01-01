@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * scripts/gen-stories.js — writes everything about the stories from data/stories.json:
- * /stories/ (hub, one page per story, RSS feed), the four older stories under /news/, /daily/ and /password/.
+ * /stories/ (hub, one page per story, RSS feed), the four older stories under /news/, /daily/, /password/ and /how-long/.
  *
  *   node scripts/gen-stories.js [--check]     (npm run gen-stories)
  *
@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const P = require('./lib/story-pages.js');
+const { howLongPage } = require('./lib/how-long.js');
 
 function files() {
   const data = P.load();
@@ -21,6 +22,7 @@ function files() {
   out.set('stories/feed.xml', P.feed(data));
   out.set('daily/index.html', P.dailyPage(data));
   out.set('password/index.html', P.passwordPage());
+  out.set('how-long/index.html', howLongPage(data));
   return out;
 }
 

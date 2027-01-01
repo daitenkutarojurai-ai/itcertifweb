@@ -66,6 +66,10 @@ function part(b) {
   return out.join('\n');
 }
 
+/** The stories on the chart of /how-long/ link to it. */
+const HOW_LONG = read('data/how-long.json');
+const CLOCK = new Set([...HOW_LONG.broke, ...HOW_LONG.over].map((r) => r.slug));
+
 function storyPage(s, data, videos, now) {
   const url = urlOf(s);
   const by = new Map(data.stories.map((x) => [x.slug, x]));
@@ -107,7 +111,7 @@ ${s.sources.map(([n, u]) => `          <li>${u ? `<a href="${esc(u)}" rel="noope
 ${s.facts.map(([k, v]) => `          <div><dt>${esc(k)}</dt><dd>${rich(v)}</dd></div>`).join('\n')}
         </dl>
 ${s.video ? videoBlock(s.video, videos, now) : ''}
-${s.learn ? `        <p class="story-learn">Studying for an exam? ${esc(s.learn[2])}: <a href="${s.learn[0]}">free ${esc(s.learn[1])}</a>.</p>` : ''}
+${CLOCK.has(s.slug) ? `        <p class="story-learn">How does it compare? <a href="/how-long/">${CLOCK.size} failures on one clock</a>.</p>\n` : ''}${s.learn ? `        <p class="story-learn">Studying for an exam? ${esc(s.learn[2])}: <a href="${s.learn[0]}">free ${esc(s.learn[1])}</a>.</p>` : ''}
       </aside>
       </div>
     </div>
@@ -158,7 +162,7 @@ ${Object.entries(data.kinds).map(([k, name]) => `        <button type="button" a
       <ul class="scs" id="stories">
         ${list.map((s) => card(s)).join('\n        ')}
       </ul>
-      <p class="hub-more">New stories arrive in the <a href="/stories/feed.xml">RSS feed</a>. Looking for commands and short how-tos? They are under <a href="/news/">tips</a>.</p>
+      <p class="hub-more">How long do they last? See <a href="/how-long/">${CLOCK.size} failures on one clock</a>. New stories arrive in the <a href="/stories/feed.xml">RSS feed</a>. Looking for commands and short how-tos? They are under <a href="/news/">tips</a>.</p>
     </div>`;
   return page({
     urlPath: '/stories/', title: 'Famous hacks, outages and bugs explained | Zero Day Stories',
@@ -275,4 +279,4 @@ ${data.stories.map((s) => `  <item>
 `;
 }
 
-module.exports = { ROOT, CSS, FEED, load, read, urlOf, plain, year, card, img, storyPage, hubPage, dailyPage, passwordPage, feed, events, pick, exampleRows };
+module.exports = { ROOT, CSS, FEED, load, read, urlOf, plain, year, day, card, img, storyPage, hubPage, dailyPage, passwordPage, feed, events, pick, exampleRows };
